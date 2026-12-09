@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ninja Penyelamat Sekolah 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Fredoka & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+            background-color: #0f172a;
+            width: 100vw;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+        }
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100dvh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+        /* Animasi Mengambang & Denyut */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-float {
+            animation: float 3s ease-in-out infinite;
+        }
+        /* Custom Scrollbar untuk Modal */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 3px; }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Canvas 3D Utama -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD (Heads-Up Display) Saat Bermain -->
+    <div id="hud-layer" class="fixed inset-0 z-10 pointer-events-none hidden flex flex-col justify-between p-2 sm:p-5">
+        
+        <!-- Bagian Atas HUD: Status & Minimap -->
+        <div class="flex justify-between items-start gap-1.5 sm:gap-2 w-full">
+            <!-- Panel Status Kiri -->
+            <div class="flex flex-col gap-1.5 sm:gap-2 pointer-events-auto max-w-[66vw] sm:max-w-md">
+                <!-- Info Level & Nyawa -->
+                <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 shadow-xl flex flex-wrap items-center gap-2 sm:gap-4">
+                    <div class="flex items-center gap-1.5 sm:gap-2 bg-indigo-600/30 border border-indigo-500/40 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg sm:rounded-xl">
+                        <span class="text-indigo-300 text-[10px] sm:text-xs font-bold uppercase tracking-wider">Stage</span>
+                        <span id="hud-level" class="font-game text-sm sm:text-xl font-bold text-white">1 / 5</span>
+                    </div>
+
+                    <!-- Nyawa (Hearts) -->
+                    <div class="flex items-center gap-0.5 sm:gap-1" id="hud-hearts" title="Nyawa Ninja">
+                        <!-- Diisi via JS -->
+                    </div>
+
+                    <!-- Tombol Audio & Pause -->
+                    <div class="flex items-center gap-1 sm:gap-1.5 ml-auto">
+                        <button id="btn-mute" class="p-1.5 sm:p-2 bg-slate-800 hover:bg-slate-700 rounded-lg sm:rounded-xl border border-slate-600 transition active:scale-95 text-xs sm:text-base" title="Suara On/Off">
+                            <span id="icon-sound">🔊</span>
+                        </button>
+                        <button id="btn-help-hud" class="p-1.5 sm:p-2 bg-slate-800 hover:bg-slate-700 rounded-lg sm:rounded-xl border border-slate-600 transition active:scale-95 text-[11px] sm:text-xs font-bold px-2 sm:px-2.5" title="Petunjuk">
+                            ?
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panel Misi: Kunci, Siswa & Musuh -->
+                <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl sm:rounded-2xl p-2 sm:p-3 shadow-xl flex flex-wrap items-center gap-2 sm:gap-3.5 text-xs sm:text-sm">
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-sm sm:text-lg">🔑</div>
+                        <div>
+                            <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Kunci</div>
+                            <div id="hud-keys" class="font-game font-bold text-amber-400 text-xs sm:text-sm">0 / 1</div>
+                        </div>
+                    </div>
+                    <div class="h-5 sm:h-6 w-[1px] bg-slate-700"></div>
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-sm sm:text-lg">🎒</div>
+                        <div>
+                            <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Siswa</div>
+                            <div id="hud-students" class="font-game font-bold text-emerald-400 text-xs sm:text-sm">0 / 1</div>
+                        </div>
+                    </div>
+                    <div class="h-5 sm:h-6 w-[1px] bg-slate-700"></div>
+                    <div class="flex items-center gap-1.5 sm:gap-2">
+                        <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-sm sm:text-lg">👹</div>
+                        <div>
+                            <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Musuh</div>
+                            <div id="hud-enemies" class="font-game font-bold text-rose-400 text-xs sm:text-sm">2</div>
+                        </div>
+                    </div>
+                    <div class="hidden sm:block h-6 w-[1px] bg-slate-700"></div>
+                    <div class="hidden sm:flex items-center gap-2">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-lg">✴️</div>
+                        <div>
+                            <div class="text-[10px] text-slate-400 uppercase font-bold">Shuriken</div>
+                            <div id="hud-ammo" class="font-game font-bold text-cyan-300">Siap</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Banner Nama Ruangan & Misi -->
+                <div id="mission-banner" class="bg-gradient-to-r from-blue-600/90 to-indigo-600/90 backdrop-blur-md border border-blue-400/40 rounded-lg sm:rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 shadow-lg transition-all">
+                    <div id="hud-stage-name" class="text-[10px] sm:text-xs font-bold text-blue-200 uppercase tracking-wider truncate">Stage 1: Ruang Kelas 1A</div>
+                    <div id="hud-objective" class="text-[11px] sm:text-sm font-medium text-white mt-0.5 line-clamp-2">Cari Kunci Emas & jawab kuis untuk membuka sel!</div>
+                </div>
+            </div>
+
+            <!-- Radar / Mini-map Kanan Atas -->
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <div class="bg-slate-900/90 backdrop-blur-md border-2 border-slate-700 rounded-xl sm:rounded-2xl p-1 sm:p-1.5 shadow-2xl relative">
+                    <canvas id="minimap-canvas" width="120" height="120" class="w-20 h-20 sm:w-[130px] sm:h-[130px] rounded-lg sm:rounded-xl block bg-slate-950"></canvas>
+                    <div class="text-[8px] sm:text-[9px] text-center text-slate-400 font-semibold mt-0.5 sm:mt-1 tracking-wider uppercase">Radar</div>
+                </div>
+                <!-- Legenda Mini-map singkat -->
+                <div class="hidden sm:flex bg-slate-900/80 border border-slate-700/70 rounded-xl px-2.5 py-1.5 gap-2.5 text-[10px] text-slate-300">
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span>Ninja</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500 inline-block"></span>Penjaga</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>Kunci</span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>Siswa</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifikasi Toast di Tengah Atas -->
+        <div id="toast-container" class="fixed top-28 sm:top-24 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+        <!-- Prompt Interaksi Kontekstual (Dekat Kunci / Pintu / Exit) -->
+        <div id="interact-prompt" class="hidden self-center mb-28 sm:mb-8 pointer-events-auto">
+            <button id="btn-interact-prompt" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-game font-bold px-4 sm:px-5 py-2 sm:py-2.5 rounded-full shadow-lg shadow-amber-500/30 border-2 border-white flex items-center gap-2 animate-bounce transition text-xs sm:text-base">
+                <span class="bg-slate-900 text-amber-400 text-xs px-2 py-0.5 rounded-md font-mono">E</span>
+                <span id="interact-text">Ambil Kunci & Jawab Kuis</span>
+            </button>
+        </div>
+
+        <!-- Kontrol Virtual Mobile / Tablet (Bawah) -->
+        <div id="mobile-controls" class="flex justify-between items-end w-full pb-1 sm:pb-4 px-0.5 sm:px-1 pointer-events-none">
+            <!-- Joystick Kiri -->
+            <div id="joystick-zone" class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-slate-900/55 border-2 border-white/25 backdrop-blur-sm relative pointer-events-auto flex items-center justify-center touch-none">
+                <div id="joystick-knob" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-400 border-2 border-white shadow-lg shadow-cyan-500/40 pointer-events-none transition-transform duration-75"></div>
+            </div>
+
+            <!-- Tombol Aksi Kanan -->
+            <div class="flex items-center gap-1.5 sm:gap-3 pointer-events-auto">
+                <!-- Tombol Lempar Shuriken (F) -->
+                <button id="btn-mobile-shoot" class="w-14 h-14 sm:w-18 sm:h-18 rounded-full bg-gradient-to-b from-rose-500 to-red-700 active:scale-90 border-2 border-rose-300 shadow-lg shadow-rose-600/40 flex flex-col items-center justify-center text-white">
+                    <span class="text-lg sm:text-xl leading-none">✴️</span>
+                    <span class="text-[9px] sm:text-[10px] font-bold uppercase mt-0.5">Serang</span>
+                </button>
+                <!-- Tombol Dash / Lompat (Space) -->
+                <button id="btn-mobile-dash" class="w-14 h-14 sm:w-18 sm:h-18 rounded-full bg-gradient-to-b from-indigo-500 to-indigo-700 active:scale-90 border-2 border-indigo-300 shadow-lg shadow-indigo-600/40 flex flex-col items-center justify-center text-white">
+                    <span class="text-lg sm:text-xl leading-none">💨</span>
+                    <span class="text-[9px] sm:text-[10px] font-bold uppercase mt-0.5">Dash</span>
+                </button>
+                <!-- Tombol Interaksi (E) -->
+                <button id="btn-mobile-action" class="w-16 h-16 sm:w-22 sm:h-22 rounded-full bg-gradient-to-b from-amber-400 to-orange-500 active:scale-90 border-2 border-white shadow-lg shadow-amber-500/40 flex flex-col items-center justify-center text-slate-950">
+                    <span class="text-xl sm:text-2xl leading-none">⚡</span>
+                    <span class="text-[10px] sm:text-xs font-game font-bold uppercase mt-0.5">Aksi (E)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LAYAR MULAI (START SCREEN) -->
+    <div id="start-screen" class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900/95 border-2 border-slate-700/80 rounded-3xl max-w-2xl w-full p-4 sm:p-8 shadow-2xl text-center relative overflow-hidden my-auto max-h-[95dvh] overflow-y-auto">
+            <!-- Dekorasi Cahaya Latar -->
+            <div class="absolute -top-24 -left-24 w-48 h-48 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-amber-500/20 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- Badge -->
+            <div class="inline-flex items-center gap-2 bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-[10px] sm:text-xs font-bold px-3 py-1 rounded-full mb-2 sm:mb-3">
+                <span>🥷 GAME EDUKASI 3D INTERAKTIF</span>
+            </div>
+
+            <h1 class="text-2xl sm:text-5xl font-game font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-white to-amber-300 mb-2 drop-shadow">
+                Ninja Penyelamat Sekolah
+            </h1>
+            <p class="text-slate-300 text-xs sm:text-base max-w-lg mx-auto mb-4 sm:mb-6">
+                Susupi gedung sekolah yang luas, hadapi penjaga mutan yang semakin banyak di setiap level, kumpulkan kunci dengan <b>Kuis SD</b>, dan kawal temanmu ke Finish!
+            </p>
+
+            <!-- Kartu Preview Karakter & Mekanik -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 mb-4 sm:mb-6 text-left">
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-2.5 sm:p-3.5">
+                    <div class="text-xl sm:text-2xl mb-0.5 sm:mb-1">🥷✴️</div>
+                    <div class="font-game font-bold text-cyan-300 text-xs sm:text-sm">1. Susup & Serang</div>
+                    <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1">Mulai dari luar gedung, menyelinap masuk, & lempar <b>Shuriken</b> untuk melumpuhkan musuh!</p>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-2.5 sm:p-3.5">
+                    <div class="text-xl sm:text-2xl mb-0.5 sm:mb-1">🔑</div>
+                    <div class="font-game font-bold text-amber-300 text-xs sm:text-sm">2. Kuis Kunci SD</div>
+                    <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1">Dekati kunci emas & tekan <b>Aksi (E)</b>. Jawab soal IPA, IPS, Matematika & PPKn dengan benar.</p>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-2.5 sm:p-3.5">
+                    <div class="text-xl sm:text-2xl mb-0.5 sm:mb-1">🎒🏁</div>
+                    <div class="font-game font-bold text-emerald-300 text-xs sm:text-sm">3. Kawal ke Finish</div>
+                    <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 sm:mt-1">Buka sel, ajak siswa mengikuti Ninja, dan bawa keluar gedung menuju garis <b>Finish</b>!</p>
+                </div>
+            </div>
+
+            <!-- Kontrol Singkat -->
+            <div class="bg-slate-950/60 border border-slate-800 rounded-2xl p-2.5 sm:p-3 mb-4 sm:mb-6 flex flex-wrap justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-slate-300">
+                <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-white">Joystick / WASD</kbd> Gerak</span>
+                <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-white">Serang / F</kbd> Shuriken</span>
+                <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-white">Dash / Spasi</kbd> Lari Cepat</span>
+                <span><kbd class="bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-white">Aksi / E</kbd> Kunci & Pintu</span>
+            </div>
+
+            <button id="btn-start-game" class="w-full sm:w-auto px-8 sm:px-10 py-3.5 sm:py-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-game font-bold text-base sm:text-xl rounded-2xl shadow-lg shadow-blue-600/40 border-2 border-cyan-300/50 transition transform hover:scale-105 active:scale-95">
+                🚀 MULAI MISI PENYELAMATAN
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL KUIS PENGETAHUAN UMUM SD -->
+    <div id="quiz-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-slate-900 border-2 border-amber-400/60 rounded-3xl max-w-xl w-full p-4 sm:p-7 shadow-2xl relative my-auto max-h-[94dvh] overflow-y-auto">
+            <!-- Header Kuis -->
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5 sm:pb-3 mb-3 sm:mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl sm:text-2xl">🔑</span>
+                    <div>
+                        <span id="quiz-category" class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full border border-amber-500/30">IPA • Kelas SD</span>
+                        <h3 class="font-game text-base sm:text-xl font-bold text-white mt-0.5">Tantangan Kunci Ruangan!</h3>
+                    </div>
+                </div>
+                <div class="text-[10px] sm:text-xs text-slate-400 font-semibold bg-slate-800 px-2.5 py-1 rounded-xl">
+                    Jawab Benar = Dapat Kunci
+                </div>
+            </div>
+
+            <!-- Pertanyaan -->
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 sm:p-4 mb-3 sm:mb-4">
+                <p id="quiz-question" class="text-sm sm:text-lg font-semibold text-white leading-relaxed">
+                    Memuat pertanyaan...
+                </p>
+            </div>
+
+            <!-- Pilihan Jawaban A, B, C, D -->
+            <div id="quiz-options" class="grid grid-cols-1 gap-2 sm:gap-2.5 mb-3 sm:mb-4">
+                <!-- Tombol opsi dibuat via JS -->
+            </div>
+
+            <!-- Feedback / Penjelasan Jawaban -->
+            <div id="quiz-feedback" class="hidden rounded-2xl p-3 sm:p-4 mb-3 sm:mb-4 text-xs sm:text-sm border">
+                <div id="quiz-feedback-title" class="font-game font-bold text-sm sm:text-base mb-1"></div>
+                <p id="quiz-feedback-desc" class="text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <!-- Tombol Lanjut setelah menjawab -->
+            <button id="btn-quiz-continue" class="hidden w-full py-3 sm:py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-game font-bold text-sm sm:text-base rounded-2xl shadow-lg transition">
+                Lanjutkan Misi ➔
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL TRANSISI STAGE / MENANG / KALAH -->
+    <div id="end-modal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border-2 border-slate-700 rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl text-center">
+            <div id="end-icon" class="text-6xl mb-3 animate-bounce">🏆</div>
+            <h2 id="end-title" class="font-game text-2xl sm:text-3xl font-bold text-white mb-2">Stage Selesai!</h2>
+            <p id="end-message" class="text-slate-300 text-sm sm:text-base mb-6">
+                Hebat! Kamu berhasil menyelamatkan siswa di ruangan ini.
+            </p>
+            
+            <!-- Statistik Singkat -->
+            <div id="end-stats" class="bg-slate-800/70 border border-slate-700 rounded-2xl p-4 mb-6 grid grid-cols-2 gap-3 text-center">
+                <div>
+                    <div class="text-xs text-slate-400">Siswa Diselamatkan</div>
+                    <div id="stat-rescued" class="font-game text-xl font-bold text-emerald-400">1</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-400">Kuis Terjawab</div>
+                    <div id="stat-quizzes" class="font-game text-xl font-bold text-amber-400">1</div>
+                </div>
+            </div>
+
+            <button id="btn-end-action" class="w-full py-3.5 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 text-white font-game font-bold text-lg rounded-2xl shadow-lg transition transform hover:scale-105">
+                Lanjut ke Stage Berikutnya ➔
+            </button>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * ============================================================================
+     * NINJA PENYELAMAT SEKOLAH 3D
+     * Game Edukasi 3D Single-File menggunakan Three.js + Tailwind CSS + Web Audio API
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. SISTEM AUDIO SINTESIS (WEB AUDIO API - TANPA FILE EKSTERNAL)
+    // ============================================================================
+    class SoundSystem {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.bgmInterval = null;
+            this.stepTimer = 0;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggleMute() {
+            this.muted = !this.muted;
+            const icon = document.getElementById('icon-sound');
+            if (icon) icon.textContent = this.muted ? '🔇' : '🔊';
+            if (this.muted) {
+                this.stopBGM();
+            } else if (gameState.status === 'PLAYING') {
+                this.startBGM();
+            }
+        }
+
+        playTone(freq, type, duration, vol = 0.15, slideFreq = null) {
+            if (this.muted || !this.ctx) return;
+            try {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if (slideFreq) {
+                    osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                }
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        playStep(dt) {
+            this.stepTimer -= dt;
+            if (this.stepTimer <= 0) {
+                this.stepTimer = 0.28;
+                this.playTone(130 + Math.random() * 25, 'triangle', 0.06, 0.04, 80);
+            }
+        }
+
+        playDash() {
+            this.playTone(320, 'sine', 0.18, 0.14, 680);
+        }
+
+        playThrow() {
+            this.playTone(720, 'triangle', 0.12, 0.14, 240);
+        }
+
+        playEnemyHit() {
+            this.playTone(220, 'sawtooth', 0.25, 0.18, 65);
+        }
+
+        playKeyFound() {
+            this.playTone(587.33, 'sine', 0.12, 0.16);
+            setTimeout(() => this.playTone(880, 'sine', 0.22, 0.16), 90);
+        }
+
+        playCorrect() {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((n, idx) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.18, 0.16), idx * 80);
+            });
+        }
+
+        playWrong() {
+            this.playTone(220, 'sawtooth', 0.22, 0.16, 140);
+            setTimeout(() => this.playTone(175, 'sawtooth', 0.28, 0.16, 110), 160);
+        }
+
+        playDoorOpen() {
+            this.playTone(300, 'square', 0.15, 0.12, 450);
+            setTimeout(() => this.playTone(450, 'square', 0.22, 0.12, 600), 120);
+        }
+
+        playAlarm() {
+            this.playTone(660, 'sawtooth', 0.16, 0.14, 880);
+            setTimeout(() => this.playTone(880, 'sawtooth', 0.18, 0.14, 660), 170);
+        }
+
+        playCaught() {
+            this.playTone(300, 'sawtooth', 0.35, 0.2, 70);
+        }
+
+        playWin() {
+            const melody = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            melody.forEach((n, i) => {
+                setTimeout(() => this.playTone(n, 'triangle', 0.22, 0.18), i * 110);
+            });
+        }
+
+        startBGM() {
+            this.stopBGM();
+            if (this.muted) return;
+            const scale = [293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63];
+            let step = 0;
+            this.bgmInterval = setInterval(() => {
+                if (this.muted || gameState.status !== 'PLAYING') return;
+                const note = scale[step % scale.length];
+                this.playTone(note, 'sine', 0.24, 0.035);
+                step++;
+            }, 360);
+        }
+
+        stopBGM() {
+            if (this.bgmInterval) {
+                clearInterval(this.bgmInterval);
+                this.bgmInterval = null;
+            }
+        }
+    }
+
+    const sound = new SoundSystem();
+
+    // ============================================================================
+    // 2. BANK SOAL PENGETAHUAN UMUM TINGKAT SD (20 SOAL ACAK)
+    // ============================================================================
+    const SD_QUIZ_BANK = [
+        {
+            category: "IPA • Kelas SD",
+            question: "Bagian tumbuhan yang berfungsi menyerap air dan zat hara dari dalam tanah adalah...",
+            options: ["Daun", "Batang", "Akar", "Bunga"],
+            answer: 2,
+            explanation: "Akar tumbuh di dalam tanah dan bertugas menyerap air serta mineral untuk tumbuhan."
+        },
+        {
+            category: "IPA • Kelas SD",
+            question: "Perubahan wujud benda dari cair menjadi gas disebut...",
+            options: ["Membeku", "Mencair", "Menguap", "Mengembun"],
+            answer: 2,
+            explanation: "Menguap adalah perubahan wujud dari cair menjadi gas, misalnya air yang dipanaskan."
+        },
+        {
+            category: "IPA • Kelas SD",
+            question: "Planet terbesar di dalam tata surya kita adalah...",
+            options: ["Mars", "Bumi", "Jupiter", "Saturnus"],
+            answer: 2,
+            explanation: "Jupiter merupakan planet terbesar di tata surya dengan ukuran lebih dari 11 kali Bumi."
+        },
+        {
+            category: "IPA • Kelas SD",
+            question: "Hewan pemakan tumbuhan disebut...",
+            options: ["Karnivora", "Herbivora", "Omnivora", "Insektivora"],
+            answer: 1,
+            explanation: "Herbivora adalah kelompok hewan pemakan tumbuhan, seperti sapi, kambing, dan kelinci."
+        },
+        {
+            category: "IPA • Kelas SD",
+            question: "Proses tumbuhan membuat makanan sendiri dengan bantuan cahaya matahari disebut...",
+            options: ["Respirasi", "Fotosintesis", "Adaptasi", "Metamorfosis"],
+            answer: 1,
+            explanation: "Fotosintesis terjadi di daun yang mengandung klorofil dengan bantuan sinar matahari."
+        },
+        {
+            category: "Matematika • Kelas SD",
+            question: "Hasil dari 24 × 5 + 30 adalah...",
+            options: ["120", "140", "150", "160"],
+            answer: 2,
+            explanation: "24 × 5 = 120, lalu 120 + 30 = 150."
+        },
+        {
+            category: "Matematika • Kelas SD",
+            question: "Sebuah persegi memiliki panjang sisi 9 cm. Berapakah keliling persegi tersebut?",
+            options: ["18 cm", "27 cm", "36 cm", "81 cm"],
+            answer: 2,
+            explanation: "Keliling persegi = 4 × sisi = 4 × 9 cm = 36 cm."
+        },
+        {
+            category: "Matematika • Kelas SD",
+            question: "Pecahan 3/4 jika diubah ke dalam bentuk desimal menjadi...",
+            options: ["0,25", "0,50", "0,75", "0,80"],
+            answer: 2,
+            explanation: "3 dibagi 4 sama dengan 0,75."
+        },
+        {
+            category: "Matematika • Kelas SD",
+            question: "Jika 1 jam sama dengan 60 menit, maka 2,5 jam sama dengan berapa menit?",
+            options: ["120 menit", "130 menit", "150 menit", "180 menit"],
+            answer: 2,
+            explanation: "2,5 × 60 menit = 150 menit."
+        },
+        {
+            category: "IPS • Kelas SD",
+            question: "Ibu kota Provinsi Jawa Barat adalah...",
+            options: ["Semarang", "Bandung", "Surabaya", "Serang"],
+            answer: 1,
+            explanation: "Bandung adalah ibu kota dari Provinsi Jawa Barat."
+        },
+        {
+            category: "IPS • Kelas SD",
+            question: "Rumah adat Tongkonan berasal dari provinsi...",
+            options: ["Sumatera Barat", "Sulawesi Selatan", "Kalimantan Timur", "Papua"],
+            answer: 1,
+            explanation: "Rumah adat Tongkonan berasal dari suku Toraja di Provinsi Sulawesi Selatan."
+        },
+        {
+            category: "IPS • Kelas SD",
+            question: "Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...",
+            options: ["17 Agustus 1945", "28 Oktober 1928", "1 Juni 1945", "10 November 1945"],
+            answer: 0,
+            explanation: "Ir. Soekarno membacakan teks Proklamasi pada tanggal 17 Agustus 1945."
+        },
+        {
+            category: "IPS • Kelas SD",
+            question: "Mata uang resmi negara Indonesia adalah...",
+            options: ["Ringgit", "Rupiah", "Dolar", "Yen"],
+            answer: 1,
+            explanation: "Rupiah (Rp) adalah mata uang resmi Negara Kesatuan Republik Indonesia."
+        },
+        {
+            category: "PPKn • Kelas SD",
+            question: "Lambang sila ke-3 Pancasila (Persatuan Indonesia) adalah...",
+            options: ["Bintang", "Rantai Emas", "Pohon Beringin", "Kepala Banteng"],
+            answer: 2,
+            explanation: "Sila ke-3 Pancasila dilambangkan dengan Pohon Beringin."
+        },
+        {
+            category: "PPKn • Kelas SD",
+            question: "Semboyan bangsa Indonesia yang tertulis pada pita Garuda Pancasila adalah...",
+            options: ["Tut Wuri Handayani", "Bhinneka Tunggal Ika", "Ing Ngarsa Sung Tuladha", "Bersatu Kita Teguh"],
+            answer: 1,
+            explanation: "Bhinneka Tunggal Ika artinya berbeda-beda tetapi tetap satu jua."
+        },
+        {
+            category: "PPKn • Kelas SD",
+            question: "Sikap yang mencerminkan sila ke-4 Pancasila di sekolah adalah...",
+            options: ["Berdoa sebelum belajar", "Musyawarah memilih ketua kelas", "Menjenguk teman yang sakit", "Menghormati guru"],
+            answer: 1,
+            explanation: "Bermusyawarah untuk mufakat merupakan pengamalan sila ke-4 Pancasila."
+        },
+        {
+            category: "Bahasa Indonesia • Kelas SD",
+            question: "Sinonim (persamaan kata) dari kata 'Pandai' adalah...",
+            options: ["Malas", "Pintar", "Rajin", "Cepat"],
+            answer: 1,
+            explanation: "Sinonim adalah kata yang memiliki makna sama, sehingga pandai bersinonim dengan pintar."
+        },
+        {
+            category: "Bahasa Indonesia • Kelas SD",
+            question: "Antonim (lawan kata) dari kata 'Tinggi' adalah...",
+            options: ["Besar", "Panjang", "Rendah", "Lebar"],
+            answer: 2,
+            explanation: "Antonim adalah lawan kata, lawan kata dari tinggi adalah rendah."
+        },
+        {
+            category: "Bahasa Indonesia • Kelas SD",
+            question: "Tanda baca yang digunakan di akhir kalimat tanya adalah...",
+            options: ["Tanda titik (.)", "Tanda koma (,)", "Tanda seru (!)", "Tanda tanya (?)"],
+            answer: 3,
+            explanation: "Kalimat tanya selalu diakhiri dengan tanda tanya (?)."
+        },
+        {
+            category: "IPA • Kelas SD",
+            question: "Alat pernapasan pada ikan adalah...",
+            options: ["Paru-paru", "Insang", "Trakea", "Kulit"],
+            answer: 1,
+            explanation: "Ikan bernapas di dalam air menggunakan insang."
+        }
+    ];
+
+    // ============================================================================
+    // 3. KONFIGURASI 5 STAGE SEKOLAH (GEDUNG LEBIH LUAS & JUMLAH MUSUH MENINGKAT)
+    // ============================================================================
+    // Legenda Grid:
+    // 'O' = Halaman Luar Gedung Sekolah (Rumput / Paving)
+    // 'G' = Pagar / Pohon Luar Sekolah
+    // '#' = Dinding Gedung Sekolah
+    // '.' = Lantai Koridor / Ruangan Dalam Gedung
+    // 'P' = Titik Awal Ninja (Di Luar Gedung)
+    // 'K' = Kunci Emas (Memicu Kuis SD)
+    // 'D' = Pintu Sel Terkunci (Butuh Kunci untuk dibuka)
+    // 'S' = Siswa SD Terkurung (Akan mengikuti Ninja setelah bebas)
+    // 'E' = Garis Finish di Luar Gedung (Bawa siswa ke sini!)
+    // 'B' = Meja Belajar / Rak Buku / Properti Sekolah
+    const STAGES = [
+        {
+            name: "Stage 1: Sayap Barat & Ruang Kelas 1A",
+            objective: "Susup ke gedung yang luas, kalahkan 2 penjaga mutan, ambil kunci & bawa siswa ke Finish!",
+            guardSpeed: 3.1,
+            guardFovRange: 5.5,
+            guardFovAngle: Math.PI / 3.2,
+            map: [
+                "GOOOOOOOOOOOOOG",
+                "OPOOOOOOOOOOOEO",
+                "####.......####",
+                "#.............#",
+                "#..B...B...B..#",
+                "#.............#",
+                "####..###..####",
+                "#.....#.#.....#",
+                "#.K...#.#..B..#",
+                "#.....#.#.....#",
+                "#######D#######",
+                "#......S......#",
+                "###############"
+            ],
+            guards: [
+                { waypoints: [[2, 3], [12, 3], [12, 5], [2, 5]] },
+                { waypoints: [[9, 7], [13, 7], [13, 9], [9, 9]] }
+            ]
+        },
+        {
+            name: "Stage 2: Koridor Loker & Dua Ruang Kelas",
+            objective: "Kalahkan 3 penjaga, kumpulkan 2 Kunci Emas, dan kawal 2 siswa keluar gedung!",
+            guardSpeed: 3.5,
+            guardFovRange: 6.0,
+            guardFovAngle: Math.PI / 3.0,
+            map: [
+                "GOOOOOOOOOOOOOOOG",
+                "OPOOOOOOOOOOOOOEO",
+                "#####.......#####",
+                "#...............#",
+                "#.B...#####...B.#",
+                "#.....#...#.....#",
+                "#..K..#...#..K..#",
+                "#.....#...#.....#",
+                "####D#######D####",
+                "#..S..#...#..S..#",
+                "#.....#...#.....#",
+                "#################"
+            ],
+            guards: [
+                { waypoints: [[2, 3], [14, 3]] },
+                { waypoints: [[2, 4], [4, 4], [4, 7], [2, 7]] },
+                { waypoints: [[12, 4], [14, 4], [14, 7], [12, 7]] }
+            ]
+        },
+        {
+            name: "Stage 3: Perpustakaan Besar & Ruang Baca",
+            objective: "Jelajahi perpustakaan luas! Hadapi 4 penjaga mutan & selamatkan 2 siswa!",
+            guardSpeed: 3.9,
+            guardFovRange: 6.5,
+            guardFovAngle: Math.PI / 2.8,
+            map: [
+                "GOOOOOOOOOOOOOOOOOG",
+                "OPOOOOOOOOOOOOOOOEO",
+                "######.......######",
+                "#.................#",
+                "#.B.B..#####..B.B.#",
+                "#......#...#......#",
+                "###D####...####D###",
+                "#S..#..#...#..#..S#",
+                "#...#.........#...#",
+                "#...#..B...B..#...#",
+                "#......K...K......#",
+                "###################"
+            ],
+            guards: [
+                { waypoints: [[2, 3], [16, 3]] },
+                { waypoints: [[6, 8], [12, 8], [12, 10], [6, 10]] },
+                { waypoints: [[2, 4], [5, 4], [5, 5], [2, 5]] },
+                { waypoints: [[13, 4], [16, 4], [16, 5], [13, 5]] }
+            ]
+        },
+        {
+            name: "Stage 4: Kompleks Laboratorium IPA",
+            objective: "Waspada 5 penjaga mutan di kompleks Lab IPA! Bebaskan 3 siswa & bawa ke Finish!",
+            guardSpeed: 4.3,
+            guardFovRange: 7.0,
+            guardFovAngle: Math.PI / 2.7,
+            map: [
+                "GOOOOOOOOOOOOOOOOOOOG",
+                "OPOOOOOOOOOOOOOOOOOEO",
+                "#######.......#######",
+                "#...................#",
+                "#.B..B..#####..B..B.#",
+                "#.......#...#.......#",
+                "####D####...####D####",
+                "#..S.#.........#.S..#",
+                "#....#..B...B..#....#",
+                "######.........######",
+                "#..K....#####....K..#",
+                "#.......D.S.D.......#",
+                "#..K....#####.......#",
+                "#####################"
+            ],
+            guards: [
+                { waypoints: [[2, 3], [18, 3]] },
+                { waypoints: [[7, 7], [13, 7], [13, 9], [7, 9]] },
+                { waypoints: [[2, 10], [6, 10], [6, 12], [2, 12]] },
+                { waypoints: [[14, 10], [18, 10], [18, 12], [14, 12]] },
+                { waypoints: [[2, 5], [7, 5]] }
+            ]
+        },
+        {
+            name: "Stage 5: Aula Utama & Benteng Sekolah",
+            objective: "Misi Pamungkas! Kalahkan 7 penjaga mutan, ambil 3 kunci, dan bawa pulang 3 siswa!",
+            guardSpeed: 4.7,
+            guardFovRange: 7.4,
+            guardFovAngle: Math.PI / 2.5,
+            map: [
+                "GOOOOOOOOOOOOOOOOOOOOOG",
+                "OPOOOOOOOOOOOOOOOOOOOEO",
+                "########.......########",
+                "#.....................#",
+                "#.B...B..#####..B...B.#",
+                "#........#...#........#",
+                "#####D####...####D#####",
+                "#..S..#.........#..S..#",
+                "#.....#..B...B..#.....#",
+                "#######.........#######",
+                "#..K.....#####.....K..#",
+                "#........#...#........#",
+                "#...B....#.S.#....B...#",
+                "#........##D##........#",
+                "#..K...............K..#",
+                "#######################"
+            ],
+            guards: [
+                { waypoints: [[2, 3], [20, 3]] },
+                { waypoints: [[2, 5], [8, 5]] },
+                { waypoints: [[14, 5], [20, 5]] },
+                { waypoints: [[8, 7], [14, 7], [14, 9], [8, 9]] },
+                { waypoints: [[2, 10], [7, 10], [7, 14], [2, 14]] },
+                { waypoints: [[15, 10], [20, 10], [20, 14], [15, 14]] },
+                { waypoints: [[8, 14], [14, 14]] }
+            ]
+        }
+    ];
+
+    // ============================================================================
+    // 4. STATE PERMAINAN & VARIABEL GLOBAL
+    // ============================================================================
+    const TILE_SIZE = 3.2;
+    const WALL_HEIGHT = 2.8;
+
+    const gameState = {
+        status: 'START', // START, PLAYING, QUIZ, STAGE_CLEAR, GAME_OVER, VICTORY
+        levelIndex: 0,
+        lives: 3,
+        maxLives: 3,
+        keysHeld: 0,
+        keysCollectedTotal: 0,
+        keysRequired: 1,
+        studentsRescued: 0,
+        studentsTotal: 1,
+        enemiesDefeated: 0,
+        quizzesAnswered: 0,
+        usedQuizIndices: [],
+        activeKeyObj: null,
+        activeQuiz: null,
+        cameraYaw: 0,
+        dashCooldown: 0,
+        dashTimer: 0,
+        shootCooldown: 0,
+        invulnTimer: 0
+    };
+
+    // Objek Three.js Utama
+    let scene, camera, renderer, clock;
+    let levelGroup = null;
+    let ninjaMesh = null;
+    let ninjaPos = new THREE.Vector3();
+    let ninjaStartPos = new THREE.Vector3();
+    let ninjaYaw = 0;
+
+    // Entitas Level
+    let wallBoxes = [];
+    let closedDoorBoxes = [];
+    let keysList = [];
+    let doorsList = [];
+    let studentsList = [];
+    let guardsList = [];
+    let projectilesList = [];
+    let exitPortal = null;
+    let nearbyInteractable = null;
+
+    // Input Kontrol
+    const keysPressed = {};
+    const joystickVec = { x: 0, y: 0, active: false };
+
+    // ============================================================================
+    // 5. INISIALISASI SCENE 3D THREE.JS
+    // ============================================================================
+    function initThree() {
+        const canvas = document.getElementById('game-canvas');
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a);
+        scene.fog = new THREE.FogExp2(0x0f172a, 0.016);
+
+        camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 140);
+        camera.position.set(0, 14, 12);
+
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        clock = new THREE.Clock();
+
+        // Pencahayaan Sekolah yang Hangat & Kontras
+        const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.85);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+        dirLight.position.set(18, 32, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 85;
+        const d = 32;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // Buat Karakter Utama Ninja
+        ninjaMesh = createNinjaCharacter();
+        scene.add(ninjaMesh);
+
+        // Responsif Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+    }
+
+    // ============================================================================
+    // 6. PEMBUATAN MODEL KARAKTER 3D STYLIZED SESUAI REFERENSI GAMBAR
+    // ============================================================================
+
+    /**
+     * Karakter Utama: Chibi Ninja (Sesuai Referensi Karakter.webp)
+     * Kostum hitam penuh, ikat kepala merah dengan pita panjang, sabuk tali merah,
+     * sandal merah, mata tajam, dan senjata kunai di tangan kanan.
+     */
+    function createNinjaCharacter() {
+        const group = new THREE.Group();
+
+        const blackSuitMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.55 });
+        const darkGreyMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.6 });
+        const redBandMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.5 });
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const pupilMat = new THREE.MeshBasicMaterial({ color: 0x09090b });
+        const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+
+        // Kaki & Sandal Merah Ninja
+        const leftLegGroup = new THREE.Group();
+        leftLegGroup.position.set(-0.2, 0.45, 0);
+        const leftLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.42, 10), blackSuitMat);
+        leftLeg.position.y = -0.18;
+        leftLeg.castShadow = true;
+        leftLegGroup.add(leftLeg);
+        const leftSandal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.34), redBandMat);
+        leftSandal.position.set(0, -0.41, 0.05);
+        leftLegGroup.add(leftSandal);
+        group.add(leftLegGroup);
+
+        const rightLegGroup = new THREE.Group();
+        rightLegGroup.position.set(0.2, 0.45, 0);
+        const rightLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.42, 10), blackSuitMat);
+        rightLeg.position.y = -0.18;
+        rightLeg.castShadow = true;
+        rightLegGroup.add(rightLeg);
+        const rightSandal = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.34), redBandMat);
+        rightSandal.position.set(0, -0.41, 0.05);
+        rightLegGroup.add(rightSandal);
+        group.add(rightLegGroup);
+
+        // Badan (Torso) Serba Hitam
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.68, 12), blackSuitMat);
+        body.position.y = 0.78;
+        body.castShadow = true;
+        group.add(body);
+
+        // Sabuk Merah + Simpul Tali Menggantung di Pinggang
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.38, 0.12, 12), redBandMat);
+        belt.position.y = 0.54;
+        group.add(belt);
+
+        const beltTailL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.05), redBandMat);
+        beltTailL.position.set(-0.08, 0.4, 0.36);
+        beltTailL.rotation.z = 0.22;
+        group.add(beltTailL);
+
+        const beltTailR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.05), redBandMat);
+        beltTailR.position.set(0.08, 0.4, 0.36);
+        beltTailR.rotation.z = -0.22;
+        group.add(beltTailR);
+
+        // Lengan Kiri (Kepalan Tangan)
+        const leftArmGroup = new THREE.Group();
+        leftArmGroup.position.set(-0.44, 0.96, 0);
+        const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.44, 10), darkGreyMat);
+        leftArm.position.y = -0.18;
+        leftArm.rotation.z = 0.25;
+        leftArm.castShadow = true;
+        leftArmGroup.add(leftArm);
+        const leftFist = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), skinMat);
+        leftFist.position.set(-0.08, -0.4, 0.05);
+        leftArmGroup.add(leftFist);
+        group.add(leftArmGroup);
+
+        // Lengan Kanan + Senjata Kunai di Tangan
+        const rightArmGroup = new THREE.Group();
+        rightArmGroup.position.set(0.44, 0.96, 0);
+        const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.44, 10), darkGreyMat);
+        rightArm.position.y = -0.18;
+        rightArm.rotation.z = -0.25;
+        rightArm.castShadow = true;
+        rightArmGroup.add(rightArm);
+        const rightFist = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), skinMat);
+        rightFist.position.set(0.08, -0.4, 0.08);
+        rightArmGroup.add(rightFist);
+
+        // Kunai Ninja
+        const kunaiGroup = new THREE.Group();
+        kunaiGroup.position.set(0.1, -0.4, 0.25);
+        kunaiGroup.rotation.x = Math.PI / 2;
+        const kunaiBlade = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.36, 4), bladeMat);
+        kunaiBlade.position.y = 0.22;
+        kunaiGroup.add(kunaiBlade);
+        const kunaiHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 8), redBandMat);
+        kunaiHandle.position.y = -0.02;
+        kunaiGroup.add(kunaiHandle);
+        const kunaiRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.015, 8, 16), bladeMat);
+        kunaiRing.position.y = -0.13;
+        kunaiGroup.add(kunaiRing);
+        rightArmGroup.add(kunaiGroup);
+        group.add(rightArmGroup);
+
+        // Kepala Chibi Besar
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.54;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 18), blackSuitMat);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        // Bagian Wajah Terbuka (Kulit)
+        const faceSkin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.24, 0.22), skinMat);
+        faceSkin.position.set(0, 0.02, 0.38);
+        headGroup.add(faceSkin);
+
+        // Mata Putih Besar + Pupil Hitam + Alis Tajam
+        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), eyeWhiteMat);
+        leftEye.position.set(-0.15, 0.02, 0.48);
+        headGroup.add(leftEye);
+        const leftPupil = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), pupilMat);
+        leftPupil.position.set(-0.14, 0.02, 0.54);
+        headGroup.add(leftPupil);
+
+        const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), eyeWhiteMat);
+        rightEye.position.set(0.15, 0.02, 0.48);
+        headGroup.add(rightEye);
+        const rightPupil = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), pupilMat);
+        rightPupil.position.set(0.14, 0.02, 0.54);
+        headGroup.add(rightPupil);
+
+        // Alis Ninja Tegas
+        const browL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.04), pupilMat);
+        browL.position.set(-0.15, 0.1, 0.52);
+        browL.rotation.z = -0.22;
+        headGroup.add(browL);
+
+        const browR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.035, 0.04), pupilMat);
+        browR.position.set(0.15, 0.1, 0.52);
+        browR.rotation.z = 0.22;
+        headGroup.add(browR);
+
+        // Ikat Kepala Merah Tebal + Simpul & Dua Pita Berkibar di Belakang
+        const headband = new THREE.Mesh(new THREE.CylinderGeometry(0.485, 0.485, 0.15, 20), redBandMat);
+        headband.position.y = 0.18;
+        headGroup.add(headband);
+
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), redBandMat);
+        knot.position.set(0, 0.18, -0.48);
+        headGroup.add(knot);
+
+        const ribbon1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.04), redBandMat);
+        ribbon1.position.set(-0.08, 0.12, -0.62);
+        ribbon1.rotation.x = 0.95;
+        ribbon1.rotation.z = 0.25;
+        headGroup.add(ribbon1);
+
+        const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.38, 0.04), redBandMat);
+        ribbon2.position.set(0.08, 0.06, -0.62);
+        ribbon2.rotation.x = 1.1;
+        ribbon2.rotation.z = -0.25;
+        headGroup.add(ribbon2);
+
+        group.add(headGroup);
+
+        // Cincin Indikator Biru di Lantai
+        const ringGeo = new THREE.RingGeometry(0.45, 0.56, 24);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.75 });
+        const floorRing = new THREE.Mesh(ringGeo, ringMat);
+        floorRing.rotation.x = -Math.PI / 2;
+        floorRing.position.y = 0.03;
+        group.add(floorRing);
+
+        group.userData = { leftLeg: leftLegGroup, rightLeg: rightLegGroup, leftArm: leftArmGroup, rightArm: rightArmGroup, headGroup, ribbon1, ribbon2 };
+        return group;
+    }
+
+    /**
+     * Karakter Musuh: Penjaga Mutan (Sesuai Referensi karakter musuh.jpg)
+     * Tipe 0: Mutant Boar (Babi Hutan Mohawk Ungu, Kacamata Ungu, Rompi Merah, Pelindung Bahu Kuning)
+     * Tipe 1: Mutant Rhino (Badak Abu-abu Kekar, Cula Besar, Rompi Kuning, Selempang Peluru, Celana Kargo Cokelat)
+     */
+    function createGuardCharacter(fovRange, fovAngle, guardType = 0) {
+        const group = new THREE.Group();
+        const isRhino = guardType % 2 === 1;
+
+        const skinMat = new THREE.MeshStandardMaterial({ color: isRhino ? 0x64748b : 0xb48a78, roughness: 0.55 });
+        const vestMat = new THREE.MeshStandardMaterial({ color: isRhino ? 0xfef08a : 0xdc2626, roughness: 0.5 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: isRhino ? 0x78553a : 0x1e293b, roughness: 0.65 });
+        const armorYellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.4 });
+        const strapMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.5 });
+        const tuskMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 });
+
+        // Kaki & Sepatu
+        const legGeo = new THREE.CylinderGeometry(0.18, 0.16, 0.52, 10);
+        const legL = new THREE.Mesh(legGeo, pantsMat);
+        legL.position.set(-0.26, 0.32, 0);
+        legL.castShadow = true;
+        group.add(legL);
+
+        const legR = new THREE.Mesh(legGeo, pantsMat);
+        legR.position.set(0.26, 0.32, 0);
+        legR.castShadow = true;
+        group.add(legR);
+
+        // Sepatu Sneakers Merah (Boar) / Boots Cokelat (Rhino)
+        const shoeMat = new THREE.MeshStandardMaterial({ color: isRhino ? 0x5c2d16 : 0xdc2626, roughness: 0.5 });
+        const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.42), shoeMat);
+        shoeL.position.set(-0.26, 0.07, 0.06);
+        group.add(shoeL);
+        const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.42), shoeMat);
+        shoeR.position.set(0.26, 0.07, 0.06);
+        group.add(shoeR);
+
+        // Badan Berotot Besar + Rompi
+        const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.42, 0.95, 12), skinMat);
+        torso.position.y = 0.98;
+        torso.castShadow = true;
+        group.add(torso);
+
+        const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.44, 0.88, 12), vestMat);
+        vest.position.y = 1.0;
+        group.add(vest);
+
+        // Selempang Peluru Menyilang di Dada
+        const bandolier = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.05, 0.95), strapMat);
+        bandolier.position.y = 1.02;
+        bandolier.rotation.z = 0.55;
+        group.add(bandolier);
+
+        // Sabuk Pinggang
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 12), strapMat);
+        belt.position.y = 0.56;
+        group.add(belt);
+
+        // Lengan Kekar + Pelindung Bahu
+        const armGeo = new THREE.CylinderGeometry(0.16, 0.14, 0.65, 10);
+        const armL = new THREE.Mesh(armGeo, skinMat);
+        armL.position.set(-0.62, 1.02, 0);
+        armL.rotation.z = 0.25;
+        armL.castShadow = true;
+        group.add(armL);
+
+        const armR = new THREE.Mesh(armGeo, skinMat);
+        armR.position.set(0.62, 1.02, 0);
+        armR.rotation.z = -0.25;
+        armR.castShadow = true;
+        group.add(armR);
+
+        if (!isRhino) {
+            // Pelindung Bahu Tempurung Kuning (Mutant Boar)
+            const padL = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), armorYellowMat);
+            padL.position.set(-0.56, 1.36, 0);
+            group.add(padL);
+            const padR = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 10), armorYellowMat);
+            padR.position.set(0.56, 1.36, 0);
+            group.add(padR);
+        }
+
+        // Kepala Mutan
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.78;
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.6, 0.64), skinMat);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        if (isRhino) {
+            // Moncong Badak + 2 Cula di Hidung
+            const snout = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.34, 0.36), skinMat);
+            snout.position.set(0, -0.08, 0.4);
+            headGroup.add(snout);
+
+            const mainHorn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 8), tuskMat);
+            mainHorn.position.set(0, 0.18, 0.5);
+            mainHorn.rotation.x = 0.35;
+            headGroup.add(mainHorn);
+
+            const smallHorn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), tuskMat);
+            smallHorn.position.set(0, 0.24, 0.32);
+            headGroup.add(smallHorn);
+
+            // Mata Kuning Galak
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
+            eyeL.position.set(-0.18, 0.1, 0.33);
+            headGroup.add(eyeL);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), eyeMat);
+            eyeR.position.set(0.18, 0.1, 0.33);
+            headGroup.add(eyeR);
+        } else {
+            // Moncong Babi Hutan + Taring Putih + Kacamata Ungu + Mohawk Ungu
+            const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.32, 12), skinMat);
+            snout.rotation.x = Math.PI / 2;
+            snout.position.set(0, -0.08, 0.42);
+            headGroup.add(snout);
+
+            const tuskL = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 6), tuskMat);
+            tuskL.position.set(-0.18, -0.06, 0.46);
+            tuskL.rotation.z = 0.4;
+            headGroup.add(tuskL);
+            const tuskR = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.24, 6), tuskMat);
+            tuskR.position.set(0.18, -0.06, 0.46);
+            tuskR.rotation.z = -0.4;
+            headGroup.add(tuskR);
+
+            // Kacamata Visor Ungu
+            const visorMat = new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.2 });
+            const visor = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.16, 0.16), visorMat);
+            visor.position.set(0, 0.12, 0.32);
+            headGroup.add(visor);
+
+            // Rambut Mohawk Ungu
+            const mohawk = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.35, 0.65), visorMat);
+            mohawk.position.set(0, 0.42, -0.05);
+            headGroup.add(mohawk);
+        }
+
+        group.add(headGroup);
+
+        // Kerucut Pandang (Field of View / Senter Radar di Lantai)
+        const coneShape = new THREE.Shape();
+        coneShape.moveTo(0, 0);
+        const segments = 20;
+        for (let i = 0; i <= segments; i++) {
+            const theta = -fovAngle / 2 + (fovAngle * i) / segments;
+            const x = Math.sin(theta) * fovRange;
+            const y = Math.cos(theta) * fovRange;
+            coneShape.lineTo(x, y);
+        }
+        coneShape.lineTo(0, 0);
+
+        const coneGeo = new THREE.ShapeGeometry(coneShape);
+        const coneMat = new THREE.MeshBasicMaterial({
+            color: 0xfacc15,
+            transparent: true,
+            opacity: 0.28,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+        const fovMesh = new THREE.Mesh(coneGeo, coneMat);
+        fovMesh.rotation.x = Math.PI / 2;
+        fovMesh.position.y = 0.04;
+        group.add(fovMesh);
+
+        // Tanda Seru '!' Merah di Atas Kepala
+        const alertBadge = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.24, 0),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        alertBadge.position.y = 2.65;
+        alertBadge.visible = false;
+        group.add(alertBadge);
+
+        group.userData = { legL, legR, fovMesh, fovMat: coneMat, alertBadge };
+        return group;
+    }
+
+    /**
+     * Karakter Murid SD (Sesuai Referensi karater murid.avif)
+     * Seragam Putih-Merah SD, Ransel Sekolah di punggung,
+     * Variasi 0: Siswa Laki-laki bertopi merah-putih & dasi merah
+     * Variasi 1: Siswi Perempuan berjilbab putih & rok merah panjang
+     */
+    function createStudentCharacter(studentType = 0) {
+        const group = new THREE.Group();
+        const isGirlHijab = studentType % 2 === 1;
+
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
+        const redUniformMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.5 });
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.7 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+        const backpackMat = new THREE.MeshStandardMaterial({ color: isGirlHijab ? 0xf59e0b : 0x0284c7, roughness: 0.5 });
+
+        // Kaki & Sepatu Hitam Sekolah
+        const legGeo = new THREE.CylinderGeometry(0.09, 0.08, 0.38, 8);
+        const legL = new THREE.Mesh(legGeo, skinMat);
+        legL.position.set(-0.14, 0.22, 0);
+        group.add(legL);
+        const legR = new THREE.Mesh(legGeo, skinMat);
+        legR.position.set(0.14, 0.22, 0);
+        group.add(legR);
+
+        const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.26), shoeMat);
+        shoeL.position.set(-0.14, 0.05, 0.04);
+        group.add(shoeL);
+        const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.26), shoeMat);
+        shoeR.position.set(0.14, 0.05, 0.04);
+        group.add(shoeR);
+
+        // Celana Merah / Rok Merah SD
+        if (isGirlHijab) {
+            const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.44, 12), redUniformMat);
+            skirt.position.y = 0.46;
+            skirt.castShadow = true;
+            group.add(skirt);
+        } else {
+            const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.3, 12), redUniformMat);
+            shorts.position.y = 0.5;
+            shorts.castShadow = true;
+            group.add(shorts);
+        }
+
+        // Baju Seragam Putih SD + Sabuk Hitam
+        const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.07, 12), shoeMat);
+        belt.position.y = 0.66;
+        group.add(belt);
+
+        const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.25, 0.42, 12), shirtMat);
+        shirt.position.y = 0.88;
+        shirt.castShadow = true;
+        group.add(shirt);
+
+        // Ransel Sekolah di Punggung
+        const backpack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.24), backpackMat);
+        backpack.position.set(0, 0.86, -0.26);
+        backpack.castShadow = true;
+        group.add(backpack);
+
+        // Kepala Chibi Murid SD
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.4;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 16), skinMat);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        // Mata Lucu Murid SD
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+        eyeL.position.set(-0.12, 0.02, 0.32);
+        headGroup.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), eyeMat);
+        eyeR.position.set(0.12, 0.02, 0.32);
+        headGroup.add(eyeR);
+
+        if (isGirlHijab) {
+            // Kerudung / Jilbab Putih SD
+            const hijabHood = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16), shirtMat);
+            hijabHood.position.set(0, 0.02, -0.05);
+            headGroup.add(hijabHood);
+
+            const hijabDrape = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.55, 14), shirtMat);
+            hijabDrape.position.set(0, -0.22, -0.04);
+            headGroup.add(hijabDrape);
+        } else {
+            // Dasi Merah SD
+            const tie = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.05), redUniformMat);
+            tie.position.set(0, -0.48, 0.25);
+            headGroup.add(tie);
+
+            // Rambut Hitam + Topi SD Merah Putih
+            const hair = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+            hair.position.y = 0.02;
+            headGroup.add(hair);
+
+            const capCrown = new THREE.Mesh(new THREE.SphereGeometry(0.37, 14, 14, 0, Math.PI * 2, 0, Math.PI * 0.45), redUniformMat);
+            capCrown.position.y = 0.08;
+            headGroup.add(capCrown);
+
+            const capFront = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.37, 0.16, 14, 1, false, -0.7, 1.4), shirtMat);
+            capFront.position.y = 0.16;
+            headGroup.add(capFront);
+
+            const capVisor = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 14, 1, false, -0.8, 1.6), redUniformMat);
+            capVisor.position.set(0, 0.1, 0.18);
+            capVisor.rotation.x = 0.2;
+            headGroup.add(capVisor);
+        }
+
+        group.add(headGroup);
+
+        // Tangan Melambai Minta Tolong
+        const armGeo = new THREE.CylinderGeometry(0.08, 0.07, 0.42, 8);
+        const armL = new THREE.Mesh(armGeo, shirtMat);
+        armL.position.set(-0.34, 1.08, 0);
+        armL.rotation.z = 2.4;
+        group.add(armL);
+
+        const armR = new THREE.Mesh(armGeo, shirtMat);
+        armR.position.set(0.34, 1.08, 0);
+        armR.rotation.z = -2.4;
+        group.add(armR);
+
+        group.userData = { armL, armR, rescued: false };
+        return group;
+    }
+
+    /**
+     * Objek Kunci Emas Melayang & Bersinar
+     */
+    function createKeyObject() {
+        const group = new THREE.Group();
+        const goldMat = new THREE.MeshStandardMaterial({
+            color: 0xfbbf24,
+            emissive: 0xd97706,
+            emissiveIntensity: 0.45,
+            metalness: 0.8,
+            roughness: 0.2
+        });
+
+        // Cincin Kunci
+        const bow = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.07, 10, 20), goldMat);
+        bow.position.y = 0.28;
+        group.add(bow);
+
+        // Batang Kunci
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.55, 10), goldMat);
+        shaft.position.y = -0.1;
+        group.add(shaft);
+
+        // Gigi Kunci
+        const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.06), goldMat);
+        tooth1.position.set(0.1, -0.28, 0);
+        group.add(tooth1);
+
+        const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.06), goldMat);
+        tooth2.position.set(0.08, -0.16, 0);
+        group.add(tooth2);
+
+        // Aura Cahaya Lantai
+        const halo = new THREE.Mesh(
+            new THREE.RingGeometry(0.4, 0.75, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        );
+        halo.rotation.x = -Math.PI / 2;
+        halo.position.y = -0.85;
+        group.add(halo);
+
+        return group;
+    }
+
+    /**
+     * Objek Pintu Sel Sekolah Terkunci dengan Jeruji & Gembok
+     */
+    function createLockedDoor(isHorizontal) {
+        const group = new THREE.Group();
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+        const barMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.3 });
+        const lockMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.4 });
+
+        const width = TILE_SIZE;
+        const height = WALL_HEIGHT * 0.9;
+
+        // Kusen Atas & Samping
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(width, 0.25, 0.35), frameMat);
+        topBar.position.y = height;
+        group.add(topBar);
+
+        const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.25, height, 0.35), frameMat);
+        leftPost.position.set(-width / 2 + 0.12, height / 2, 0);
+        group.add(leftPost);
+
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.25, height, 0.35), frameMat);
+        rightPost.position.set(width / 2 - 0.12, height / 2, 0);
+        group.add(rightPost);
+
+        // Jeruji Besi Pintu
+        const barsGroup = new THREE.Group();
+        for (let i = -3; i <= 3; i++) {
+            const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, height - 0.1, 8), barMat);
+            bar.position.set(i * 0.36, height / 2, 0);
+            barsGroup.add(bar);
+        }
+        // Gembok Emas Besar di Tengah
+        const padlock = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.22), lockMat);
+        padlock.position.set(0, height * 0.48, 0);
+        barsGroup.add(padlock);
+
+        group.add(barsGroup);
+
+        if (!isHorizontal) {
+            group.rotation.y = Math.PI / 2;
+        }
+
+        group.userData = { barsGroup, padlock };
+        return group;
+    }
+
+    /**
+     * Objek Portal Keluar (Exit Portal)
+     */
+    function createExitPortal() {
+        const group = new THREE.Group();
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+        const outerRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.35, 32), ringMat);
+        outerRing.rotation.x = -Math.PI / 2;
+        outerRing.position.y = 0.05;
+        group.add(outerRing);
+
+        const innerDisc = new THREE.Mesh(
+            new THREE.CircleGeometry(0.92, 32),
+            new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        innerDisc.rotation.x = -Math.PI / 2;
+        innerDisc.position.y = 0.04;
+        group.add(innerDisc);
+
+        // Tiang Gapura Finish di Luar Gedung
+        const pillarMat = new THREE.MeshStandardMaterial({ color: 0x059669, emissive: 0x047857, emissiveIntensity: 0.5 });
+        const leftPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.4, 10), pillarMat);
+        leftPillar.position.set(-1.1, 1.2, 0);
+        group.add(leftPillar);
+
+        const rightPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 2.4, 10), pillarMat);
+        rightPillar.position.set(1.1, 1.2, 0);
+        group.add(rightPillar);
+
+        const bannerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35 });
+        const topBanner = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.45, 0.2), bannerMat);
+        topBanner.position.set(0, 2.35, 0);
+        group.add(topBanner);
+
+        return group;
+    }
+
+    /**
+     * Proyektil Bintang Ninja (Shuriken 3D)
+     */
+    function createShurikenMesh() {
+        const group = new THREE.Group();
+        const steelMat = new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            emissive: 0x38bdf8,
+            emissiveIntensity: 0.45,
+            metalness: 0.9,
+            roughness: 0.15
+        });
+
+        const blade1 = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.05, 0.14), steelMat);
+        const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.65), steelMat);
+        const centerRing = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 12), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+
+        group.add(blade1, blade2, centerRing);
+        return group;
+    }
+
+    // ============================================================================
+    // 7. PEMBANGUNAN LEVEL SEKOLAH 3D
+    // ============================================================================
+    function buildLevel(idx) {
+        if (levelGroup) {
+            scene.remove(levelGroup);
+        }
+        levelGroup = new THREE.Group();
+        scene.add(levelGroup);
+
+        wallBoxes = [];
+        closedDoorBoxes = [];
+        keysList = [];
+        doorsList = [];
+        studentsList = [];
+        guardsList = [];
+        projectilesList = [];
+        exitPortal = null;
+        nearbyInteractable = null;
+
+        const level = STAGES[idx];
+        const rows = level.map.length;
+        const cols = level.map[0].length;
+        const offsetX = -(cols * TILE_SIZE) / 2 + TILE_SIZE / 2;
+        const offsetZ = -(rows * TILE_SIZE) / 2 + TILE_SIZE / 2;
+
+        // Material Lantai Dalam Gedung & Halaman Luar Gedung
+        const indoorFloorMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+        const outdoorGrassMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.9 });
+        const outdoorPathMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.7 });
+        const wallTrimMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.5 });
+        const deskMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.6 });
+        const boardMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.5 });
+        const treeTrunkMat = new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.8 });
+        const treeLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+
+        let totalKeysInMap = 0;
+
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const char = level.map[r][c];
+                const wx = offsetX + c * TILE_SIZE;
+                const wz = offsetZ + r * TILE_SIZE;
+
+                // Ubin Lantai per kotak (Halaman Luar vs Lantai Dalam Sekolah)
+                const isOutdoor = (char === 'O' || char === 'G' || char === 'P' || char === 'E');
+                const tileGeo = new THREE.PlaneGeometry(TILE_SIZE, TILE_SIZE);
+                const tileMesh = new THREE.Mesh(
+                    tileGeo,
+                    char === 'G' ? outdoorGrassMat : (isOutdoor ? outdoorPathMat : indoorFloorMat)
+                );
+                tileMesh.rotation.x = -Math.PI / 2;
+                tileMesh.position.set(wx, 0, wz);
+                tileMesh.receiveShadow = true;
+                levelGroup.add(tileMesh);
+
+                if (char === '#') {
+                    // Dinding Gedung Sekolah
+                    const wall = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE, WALL_HEIGHT, TILE_SIZE), wallMat);
+                    wall.position.set(wx, WALL_HEIGHT / 2, wz);
+                    wall.castShadow = true;
+                    wall.receiveShadow = true;
+                    levelGroup.add(wall);
+
+                    // List Biru di Atas Dinding
+                    const trim = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE + 0.04, 0.22, TILE_SIZE + 0.04), wallTrimMat);
+                    trim.position.set(wx, WALL_HEIGHT - 0.1, wz);
+                    levelGroup.add(trim);
+
+                    wallBoxes.push({
+                        minX: wx - TILE_SIZE / 2,
+                        maxX: wx + TILE_SIZE / 2,
+                        minZ: wz - TILE_SIZE / 2,
+                        maxZ: wz + TILE_SIZE / 2
+                    });
+                }
+                else if (char === 'G') {
+                    // Pohon / Pagar Pembatas Halaman Luar Sekolah
+                    const treeGroup = new THREE.Group();
+                    treeGroup.position.set(wx, 0, wz);
+
+                    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 1.3, 8), treeTrunkMat);
+                    trunk.position.y = 0.65;
+                    trunk.castShadow = true;
+                    treeGroup.add(trunk);
+
+                    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 1), treeLeafMat);
+                    crown.position.y = 1.85;
+                    crown.castShadow = true;
+                    treeGroup.add(crown);
+
+                    levelGroup.add(treeGroup);
+
+                    wallBoxes.push({
+                        minX: wx - TILE_SIZE * 0.45,
+                        maxX: wx + TILE_SIZE * 0.45,
+                        minZ: wz - TILE_SIZE * 0.45,
+                        maxZ: wz + TILE_SIZE * 0.45
+                    });
+                }
+                else if (char === 'B') {
+                    // Meja Belajar / Rak Buku / Papan Tulis Sekolah
+                    const propGroup = new THREE.Group();
+                    propGroup.position.set(wx, 0, wz);
+
+                    const desk = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.72, 0.95, TILE_SIZE * 0.55), deskMat);
+                    desk.position.y = 0.48;
+                    desk.castShadow = true;
+                    desk.receiveShadow = true;
+                    propGroup.add(desk);
+
+                    // Papan Tulis Mini / Tumpukan Buku di Atas Meja
+                    const board = new THREE.Mesh(new THREE.BoxGeometry(TILE_SIZE * 0.62, 0.85, 0.12), boardMat);
+                    board.position.set(0, 1.35, 0);
+                    board.castShadow = true;
+                    propGroup.add(board);
+
+                    levelGroup.add(propGroup);
+
+                    wallBoxes.push({
+                        minX: wx - TILE_SIZE * 0.38,
+                        maxX: wx + TILE_SIZE * 0.38,
+                        minZ: wz - TILE_SIZE * 0.32,
+                        maxZ: wz + TILE_SIZE * 0.32
+                    });
+                }
+                else if (char === 'P') {
+                    ninjaStartPos.set(wx, 0, wz);
+                    ninjaPos.copy(ninjaStartPos);
+                    ninjaMesh.position.copy(ninjaPos);
+                }
+                else if (char === 'K') {
+                    totalKeysInMap++;
+                    const keyMesh = createKeyObject();
+                    keyMesh.position.set(wx, 1.0, wz);
+                    levelGroup.add(keyMesh);
+                    keysList.push({
+                        mesh: keyMesh,
+                        pos: new THREE.Vector3(wx, 0, wz),
+                        collected: false,
+                        cooldown: 0,
+                        gridR: r,
+                        gridC: c
+                    });
+                }
+                else if (char === 'D') {
+                    // Cek orientasi dinding di kiri/kanan untuk menentukan arah pintu
+                    const leftWall = c > 0 && level.map[r][c - 1] === '#';
+                    const rightWall = c < cols - 1 && level.map[r][c + 1] === '#';
+                    const isHorizontal = leftWall || rightWall;
+
+                    const doorMesh = createLockedDoor(isHorizontal);
+                    doorMesh.position.set(wx, 0, wz);
+                    levelGroup.add(doorMesh);
+
+                    const box = {
+                        minX: wx - TILE_SIZE / 2,
+                        maxX: wx + TILE_SIZE / 2,
+                        minZ: wz - TILE_SIZE / 2,
+                        maxZ: wz + TILE_SIZE / 2,
+                        opened: false
+                    };
+                    closedDoorBoxes.push(box);
+
+                    doorsList.push({
+                        mesh: doorMesh,
+                        pos: new THREE.Vector3(wx, 0, wz),
+                        opened: false,
+                        boxRef: box
+                    });
+                }
+                else if (char === 'S') {
+                    // Siswa SD Terkurung (Bergantian Siswa Topi SD & Siswi Jilbab SD)
+                    const studentIdx = studentsList.length;
+                    const studentMesh = createStudentCharacter(studentIdx);
+                    studentMesh.position.set(wx, 0, wz);
+                    levelGroup.add(studentMesh);
+                    studentsList.push({
+                        mesh: studentMesh,
+                        pos: new THREE.Vector3(wx, 0, wz),
+                        rescued: false,
+                        following: false
+                    });
+                }
+                else if (char === 'E') {
+                    exitPortal = createExitPortal();
+                    exitPortal.position.set(wx, 0, wz);
+                    levelGroup.add(exitPortal);
+                }
+            }
+        }
+
+        // Buat Penjaga Musuh sesuai Waypoints Level (Bergantian Mutant Boar & Mutant Rhino)
+        level.guards.forEach((gCfg, gIdx) => {
+            const worldWaypoints = gCfg.waypoints.map(([gc, gr]) => {
+                return new THREE.Vector3(offsetX + gc * TILE_SIZE, 0, offsetZ + gr * TILE_SIZE);
+            });
+
+            const guardMesh = createGuardCharacter(level.guardFovRange, level.guardFovAngle, gIdx);
+            guardMesh.position.copy(worldWaypoints[0]);
+            levelGroup.add(guardMesh);
+
+            guardsList.push({
+                mesh: guardMesh,
+                pos: worldWaypoints[0].clone(),
+                waypoints: worldWaypoints,
+                wpIndex: 1 % worldWaypoints.length,
+                yaw: 0,
+                speed: level.guardSpeed,
+                fovRange: level.guardFovRange,
+                fovAngle: level.guardFovAngle,
+                chasing: false,
+                alertTimer: 0,
+                alive: true,
+                deathTimer: 0
+            });
+        });
+
+        // Update State Level
+        gameState.keysHeld = 0;
+        gameState.keysCollectedTotal = 0;
+        gameState.keysRequired = totalKeysInMap;
+        gameState.studentsRescued = 0;
+        gameState.studentsTotal = studentsList.length;
+        gameState.invulnTimer = 1.2;
+
+        updateHUD();
+    }
+
+    // ============================================================================
+    // 8. DETEKSI TABRAKAN & GARIS PANDANG (LINE OF SIGHT)
+    // ============================================================================
+    function checkCollision(x, z, radius = 0.45) {
+        for (let i = 0; i < wallBoxes.length; i++) {
+            const b = wallBoxes[i];
+            if (x + radius > b.minX && x - radius < b.maxX && z + radius > b.minZ && z - radius < b.maxZ) {
+                return true;
+            }
+        }
+        for (let i = 0; i < closedDoorBoxes.length; i++) {
+            const b = closedDoorBoxes[i];
+            if (!b.opened && x + radius > b.minX && x - radius < b.maxX && z + radius > b.minZ && z - radius < b.maxZ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hasLineOfSight(p1, p2) {
+        const steps = 12;
+        for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const ix = p1.x + (p2.x - p1.x) * t;
+            const iz = p1.z + (p2.z - p1.z) * t;
+            if (checkCollision(ix, iz, 0.15)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ============================================================================
+    // 9. SISTEM KUIS EDUKASI SD & INTERAKSI OBJEK
+    // ============================================================================
+    function getNextQuiz() {
+        if (gameState.usedQuizIndices.length >= SD_QUIZ_BANK.length) {
+            gameState.usedQuizIndices = [];
+        }
+        let idx;
+        do {
+            idx = Math.floor(Math.random() * SD_QUIZ_BANK.length);
+        } while (gameState.usedQuizIndices.includes(idx));
+
+        gameState.usedQuizIndices.push(idx);
+        return SD_QUIZ_BANK[idx];
+    }
+
+    function openQuizForKey(keyObj) {
+        if (keyObj.cooldown > 0) {
+            showToast(`⏳ Kunci sedang memulihkan energi (${Math.ceil(keyObj.cooldown)} dtk)...`, "amber");
+            return;
+        }
+
+        sound.playKeyFound();
+        gameState.status = 'QUIZ';
+        gameState.activeKeyObj = keyObj;
+        const quiz = getNextQuiz();
+        gameState.activeQuiz = quiz;
+
+        const modal = document.getElementById('quiz-modal');
+        document.getElementById('quiz-category').textContent = quiz.category;
+        document.getElementById('quiz-question').textContent = quiz.question;
+
+        const optionsDiv = document.getElementById('quiz-options');
+        optionsDiv.innerHTML = '';
+
+        const feedbackBox = document.getElementById('quiz-feedback');
+        feedbackBox.classList.add('hidden');
+        const continueBtn = document.getElementById('btn-quiz-continue');
+        continueBtn.classList.add('hidden');
+
+        const letters = ['A', 'B', 'C', 'D'];
+        quiz.options.forEach((optText, i) => {
+            const btn = document.createElement('button');
+            btn.className = "w-full text-left p-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 transition flex items-center gap-3 font-medium text-sm sm:text-base active:scale-98";
+            btn.innerHTML = `
+                <span class="w-8 h-8 rounded-lg bg-slate-700 text-amber-300 font-game font-bold flex items-center justify-center shrink-0">${letters[i]}</span>
+                <span>${optText}</span>
+            `;
+            btn.onclick = () => handleQuizAnswer(i, btn);
+            optionsDiv.appendChild(btn);
+        });
+
+        modal.classList.remove('hidden');
+    }
+
+    function handleQuizAnswer(selectedIndex, clickedBtn) {
+        const quiz = gameState.activeQuiz;
+        const optionsDiv = document.getElementById('quiz-options');
+        const allBtns = optionsDiv.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+
+        const feedbackBox = document.getElementById('quiz-feedback');
+        const fbTitle = document.getElementById('quiz-feedback-title');
+        const fbDesc = document.getElementById('quiz-feedback-desc');
+        const continueBtn = document.getElementById('btn-quiz-continue');
+
+        feedbackBox.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-500', 'bg-rose-950/80', 'border-rose-500');
+
+        if (selectedIndex === quiz.answer) {
+            // JAWABAN BENAR!
+            sound.playCorrect();
+            clickedBtn.classList.remove('bg-slate-800', 'border-slate-600');
+            clickedBtn.classList.add('bg-emerald-600/40', 'border-emerald-400');
+
+            feedbackBox.classList.add('bg-emerald-950/80', 'border-emerald-500');
+            fbTitle.textContent = "✅ Jawaban Benar! Kunci Emas Berhasil Diambil!";
+            fbTitle.className = "font-game font-bold text-base mb-1 text-emerald-300";
+            fbDesc.textContent = quiz.explanation;
+
+            // Ambil kunci
+            if (gameState.activeKeyObj) {
+                gameState.activeKeyObj.collected = true;
+                gameState.activeKeyObj.mesh.visible = false;
+            }
+            gameState.keysHeld++;
+            gameState.keysCollectedTotal++;
+            gameState.quizzesAnswered++;
+            updateHUD();
+        } else {
+            // JAWABAN SALAH!
+            sound.playWrong();
+            clickedBtn.classList.remove('bg-slate-800', 'border-slate-600');
+            clickedBtn.classList.add('bg-rose-600/40', 'border-rose-400');
+
+            // Sorot jawaban yang benar
+            allBtns[quiz.answer].classList.remove('bg-slate-800', 'border-slate-600');
+            allBtns[quiz.answer].classList.add('bg-emerald-600/30', 'border-emerald-500/70');
+
+            feedbackBox.classList.add('bg-rose-950/80', 'border-rose-500');
+            fbTitle.textContent = "❌ Kurang Tepat! Kunci Belum Terambil";
+            fbTitle.className = "font-game font-bold text-base mb-1 text-rose-300";
+            fbDesc.textContent = `${quiz.explanation} (Tunggu 4 detik pada kunci untuk mencoba soal baru!)`;
+
+            if (gameState.activeKeyObj) {
+                gameState.activeKeyObj.cooldown = 4.0;
+            }
+        }
+
+        continueBtn.classList.remove('hidden');
+        continueBtn.onclick = () => {
+            document.getElementById('quiz-modal').classList.add('hidden');
+            gameState.status = 'PLAYING';
+            gameState.activeKeyObj = null;
+        };
+    }
+
+    function triggerInteraction() {
+        if (gameState.status !== 'PLAYING' || !nearbyInteractable) return;
+
+        if (nearbyInteractable.type === 'KEY') {
+            openQuizForKey(nearbyInteractable.obj);
+        }
+        else if (nearbyInteractable.type === 'DOOR') {
+            const door = nearbyInteractable.obj;
+            if (gameState.keysHeld > 0) {
+                sound.playDoorOpen();
+                gameState.keysHeld--;
+                door.opened = true;
+                door.boxRef.opened = true;
+                door.mesh.userData.barsGroup.visible = false;
+                updateHUD();
+                showToast("🔓 Pintu Sel Terbuka! Dekati siswa untuk membebaskannya!", "emerald");
+            } else {
+                sound.playWrong();
+                showToast("🔒 Terkunci! Cari Kunci Emas & jawab kuis SD dulu!", "amber");
+            }
+        }
+        else if (nearbyInteractable.type === 'STUDENT') {
+            const student = nearbyInteractable.obj;
+            if (!student.rescued) {
+                sound.playCorrect();
+                student.rescued = true;
+                student.following = true;
+                student.mesh.userData.rescued = true;
+                gameState.studentsRescued++;
+                updateHUD();
+
+                if (gameState.studentsRescued >= gameState.studentsTotal) {
+                    showToast("🎉 Semua siswa mengikuti Ninja! Bawa keluar gedung ke garis FINISH!", "emerald");
+                } else {
+                    showToast(`🎒 Siswa ikut di belakangmu! (${gameState.studentsRescued}/${gameState.studentsTotal})`, "emerald");
+                }
+            }
+        }
+        else if (nearbyInteractable.type === 'EXIT') {
+            if (gameState.studentsRescued >= gameState.studentsTotal) {
+                completeCurrentStage();
+            } else {
+                sound.playWrong();
+                showToast("⚠️ Masih ada siswa di dalam gedung! Bebaskan & bawa keluar dulu!", "amber");
+            }
+        }
+    }
+
+    /**
+     * Tembakkan Senjata Ninja (Shuriken) untuk Melumpuhkan Penjaga
+     */
+    function shootShuriken() {
+        if (gameState.status !== 'PLAYING') return;
+        if (gameState.shootCooldown > 0) return;
+
+        gameState.shootCooldown = 0.45;
+        sound.playThrow();
+
+        // Animasi ayunan tangan kanan melempar
+        ninjaMesh.userData.rightArm.rotation.x = -1.4;
+
+        const shuriken = createShurikenMesh();
+        const dirX = Math.sin(ninjaYaw);
+        const dirZ = Math.cos(ninjaYaw);
+
+        shuriken.position.set(
+            ninjaPos.x + dirX * 0.75,
+            1.05,
+            ninjaPos.z + dirZ * 0.75
+        );
+        levelGroup.add(shuriken);
+
+        projectilesList.push({
+            mesh: shuriken,
+            velX: dirX * 19.0,
+            velZ: dirZ * 19.0,
+            life: 1.4
+        });
+    }
+
+    // ============================================================================
+    // 10. ALUR LEVEL, MENANG, KALAH & HUD
+    // ============================================================================
+    function completeCurrentStage() {
+        sound.playWin();
+        const isLastStage = gameState.levelIndex >= STAGES.length - 1;
+        const modal = document.getElementById('end-modal');
+        const icon = document.getElementById('end-icon');
+        const title = document.getElementById('end-title');
+        const msg = document.getElementById('end-message');
+        const btn = document.getElementById('btn-end-action');
+
+        document.getElementById('stat-rescued').textContent = `${gameState.studentsRescued} / ${gameState.studentsTotal}`;
+        document.getElementById('stat-quizzes').textContent = gameState.quizzesAnswered;
+
+        if (isLastStage) {
+            gameState.status = 'VICTORY';
+            icon.textContent = "👑";
+            title.textContent = "SELAMAT! MISI SEMPURNA!";
+            msg.textContent = "Kamu telah menaklukkan seluruh 5 ruangan sekolah, menjawab tantangan kuis SD, dan menyelamatkan semua siswa!";
+            btn.textContent = "🔄 Mainkan Ulang dari Stage 1";
+            btn.onclick = () => {
+                modal.classList.add('hidden');
+                startNewGame();
+            };
+        } else {
+            gameState.status = 'STAGE_CLEAR';
+            icon.textContent = "🏆";
+            title.textContent = `${STAGES[gameState.levelIndex].name} Selesai!`;
+            msg.textContent = "Kerja bagus, Ninja! Bersiaplah memasuki ruangan sekolah berikutnya yang lebih menantang.";
+            btn.textContent = `Lanjut ke Stage ${gameState.levelIndex + 2} ➔`;
+            btn.onclick = () => {
+                modal.classList.add('hidden');
+                gameState.levelIndex++;
+                buildLevel(gameState.levelIndex);
+                gameState.status = 'PLAYING';
+            };
+        }
+
+        modal.classList.remove('hidden');
+    }
+
+    function handleNinjaCaught() {
+        if (gameState.invulnTimer > 0) return;
+
+        sound.playCaught();
+        gameState.lives--;
+        updateHUD();
+
+        if (gameState.lives <= 0) {
+            gameState.status = 'GAME_OVER';
+            sound.stopBGM();
+            const modal = document.getElementById('end-modal');
+            document.getElementById('end-icon').textContent = "😵";
+            document.getElementById('end-title').textContent = "Tertangkap Penjaga!";
+            document.getElementById('end-message').textContent = "Nyawa Ninja habis! Jangan menyerah, perhatikan arah senter radar penjaga dan coba lagi.";
+            document.getElementById('stat-rescued').textContent = `${gameState.studentsRescued} / ${gameState.studentsTotal}`;
+            document.getElementById('stat-quizzes').textContent = gameState.quizzesAnswered;
+
+            const btn = document.getElementById('btn-end-action');
+            btn.textContent = "🔄 Ulangi Stage Ini";
+            btn.onclick = () => {
+                modal.classList.add('hidden');
+                gameState.lives = gameState.maxLives;
+                buildLevel(gameState.levelIndex);
+                gameState.status = 'PLAYING';
+                sound.startBGM();
+            };
+            modal.classList.remove('hidden');
+        } else {
+            showToast(`💥 Ketahuan penjaga! Sisa nyawa: ${gameState.lives} ❤️`, "rose");
+            // Kembalikan Ninja ke titik awal stage dengan kebal sesaat
+            ninjaPos.copy(ninjaStartPos);
+            ninjaMesh.position.copy(ninjaPos);
+            gameState.invulnTimer = 2.2;
+
+            // Reset penjaga agar tidak langsung mengejar di spawn
+            guardsList.forEach(g => {
+                g.chasing = false;
+                g.alertTimer = 0;
+                if (g.mesh.userData.alertBadge) g.mesh.userData.alertBadge.visible = false;
+                if (g.mesh.userData.fovMat) {
+                    g.mesh.userData.fovMat.color.setHex(0xfacc15);
+                    g.mesh.userData.fovMat.opacity = 0.28;
+                }
+            });
+        }
+    }
+
+    function updateHUD() {
+        const level = STAGES[gameState.levelIndex];
+        document.getElementById('hud-level').textContent = `${gameState.levelIndex + 1} / ${STAGES.length}`;
+        document.getElementById('hud-stage-name').textContent = level.name;
+        document.getElementById('hud-objective').textContent = level.objective;
+
+        // Nyawa
+        const heartsDiv = document.getElementById('hud-hearts');
+        heartsDiv.innerHTML = '';
+        for (let i = 0; i < gameState.maxLives; i++) {
+            const span = document.createElement('span');
+            span.className = "text-sm sm:text-xl transition-transform";
+            span.textContent = i < gameState.lives ? '❤️' : '🖤';
+            heartsDiv.appendChild(span);
+        }
+
+        // Kunci, Siswa & Musuh
+        document.getElementById('hud-keys').textContent = `${gameState.keysHeld} (${gameState.keysCollectedTotal}/${gameState.keysRequired})`;
+        document.getElementById('hud-students').textContent = `${gameState.studentsRescued} / ${gameState.studentsTotal}`;
+        const aliveEnemies = guardsList.filter(g => g.alive).length;
+        const enemiesEl = document.getElementById('hud-enemies');
+        if (enemiesEl) enemiesEl.textContent = `${aliveEnemies} / ${guardsList.length}`;
+    }
+
+    function showToast(text, color = "blue") {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+            blue: "bg-blue-900/90 border-blue-400 text-blue-100",
+            emerald: "bg-emerald-900/90 border-emerald-400 text-emerald-100",
+            amber: "bg-amber-900/90 border-amber-400 text-amber-100",
+            rose: "bg-rose-900/90 border-rose-400 text-rose-100"
+        };
+        el.className = `${colors[color] || colors.blue} backdrop-blur-md border px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold text-center transition-all duration-300`;
+        el.textContent = text;
+        container.appendChild(el);
+
+        setTimeout(() => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(-10px)';
+            setTimeout(() => el.remove(), 300);
+        }, 2800);
+    }
+
+    // ============================================================================
+    // 11. RENDER MINI-MAP / RADAR SEKOLAH
+    // ============================================================================
+    function renderMinimap() {
+        const canvas = document.getElementById('minimap-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const level = STAGES[gameState.levelIndex];
+        const rows = level.map.length;
+        const cols = level.map[0].length;
+        const cellW = w / cols;
+        const cellH = h / rows;
+        const offsetX = -(cols * TILE_SIZE) / 2;
+        const offsetZ = -(rows * TILE_SIZE) / 2;
+
+        // Gambar Dinding, Halaman Luar & Lantai
+        for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+                const ch = level.map[r][c];
+                if (ch === '#') {
+                    ctx.fillStyle = '#475569';
+                    ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                } else if (ch === 'G') {
+                    ctx.fillStyle = '#14532d';
+                    ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                } else if (ch === 'O' || ch === 'P') {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                } else if (ch === 'B') {
+                    ctx.fillStyle = '#78350f';
+                    ctx.fillRect(c * cellW + 1, r * cellH + 1, cellW - 2, cellH - 2);
+                } else if (ch === 'E') {
+                    ctx.fillStyle = '#10b981';
+                    ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
+                }
+            }
+        }
+
+        const toMapX = (wx) => ((wx - offsetX) / (cols * TILE_SIZE)) * w;
+        const toMapY = (wz) => ((wz - offsetZ) / (rows * TILE_SIZE)) * h;
+
+        // Pintu Terkunci
+        doorsList.forEach(d => {
+            if (!d.opened) {
+                ctx.fillStyle = '#f97316';
+                ctx.fillRect(toMapX(d.pos.x) - 3, toMapY(d.pos.z) - 3, 6, 6);
+            }
+        });
+
+        // Kunci Emas
+        keysList.forEach(k => {
+            if (!k.collected) {
+                ctx.fillStyle = '#facc15';
+                ctx.beginPath();
+                ctx.arc(toMapX(k.pos.x), toMapY(k.pos.z), 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        });
+
+        // Siswa SD
+        studentsList.forEach(s => {
+            ctx.fillStyle = s.rescued ? '#6ee7b7' : '#34d399';
+            ctx.beginPath();
+            ctx.arc(toMapX(s.pos.x), toMapY(s.pos.z), 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Penjaga Musuh Hidup
+        guardsList.forEach(g => {
+            if (!g.alive) return;
+            ctx.fillStyle = g.chasing ? '#ff0000' : '#ef4444';
+            ctx.beginPath();
+            ctx.arc(toMapX(g.pos.x), toMapY(g.pos.z), 3.8, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Ninja Pemain
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(toMapX(ninjaPos.x), toMapY(ninjaPos.z), 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+    }
+
+    // ============================================================================
+    // 12. KONTROL KEYBOARD, SENTUH (JOYSTICK), & KAMERA
+    // ============================================================================
+    function setupControls() {
+        window.addEventListener('keydown', (e) => {
+            keysPressed[e.code] = true;
+            if (e.code === 'Space') {
+                triggerDash();
+            }
+            if (e.code === 'KeyF') {
+                shootShuriken();
+            }
+            if (e.code === 'KeyE' || e.code === 'Enter') {
+                if (gameState.status === 'PLAYING') triggerInteraction();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keysPressed[e.code] = false;
+        });
+
+        // Tombol Aksi Mobile & Prompt
+        document.getElementById('btn-mobile-shoot').addEventListener('click', shootShuriken);
+        document.getElementById('btn-mobile-dash').addEventListener('click', triggerDash);
+        document.getElementById('btn-mobile-action').addEventListener('click', triggerInteraction);
+        document.getElementById('btn-interact-prompt').addEventListener('click', triggerInteraction);
+
+        // Virtual Joystick Sentuh
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        let joyTouchId = null;
+
+        const updateJoystick = (clientX, clientY) => {
+            const rect = joyZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const maxRadius = rect.width / 2 - 16;
+
+            let dx = clientX - centerX;
+            let dy = clientY - centerY;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > maxRadius) {
+                dx = (dx / dist) * maxRadius;
+                dy = (dy / dist) * maxRadius;
+            }
+
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joystickVec.x = dx / maxRadius;
+            joystickVec.y = dy / maxRadius;
+            joystickVec.active = true;
+        };
+
+        const resetJoystick = () => {
+            joyTouchId = null;
+            joystickVec.x = 0;
+            joystickVec.y = 0;
+            joystickVec.active = false;
+            joyKnob.style.transform = `translate(0px, 0px)`;
+        };
+
+        joyZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const t = e.changedTouches[0];
+            joyTouchId = t.identifier;
+            updateJoystick(t.clientX, t.clientY);
+        }, { passive: false });
+
+        joyZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joyTouchId) {
+                    updateJoystick(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                }
+            }
+        }, { passive: false });
+
+        joyZone.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joyTouchId) {
+                    resetJoystick();
+                }
+            }
+        });
+
+        joyZone.addEventListener('touchcancel', resetJoystick);
+
+        // Drag Mouse/Sentuh pada Canvas untuk memutar sudut kamera + Klik cepat untuk menembak Shuriken
+        const canvas = document.getElementById('game-canvas');
+        let isDraggingCam = false;
+        let pointerDownX = 0;
+        let prevPointerX = 0;
+
+        canvas.addEventListener('mousedown', (e) => {
+            isDraggingCam = true;
+            pointerDownX = e.clientX;
+            prevPointerX = e.clientX;
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isDraggingCam && gameState.status === 'PLAYING') {
+                const dx = e.clientX - prevPointerX;
+                prevPointerX = e.clientX;
+                gameState.cameraYaw -= dx * 0.006;
+            }
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (isDraggingCam && gameState.status === 'PLAYING' && Math.abs(e.clientX - pointerDownX) < 5) {
+                shootShuriken();
+            }
+            isDraggingCam = false;
+        });
+
+        let camTouchId = null;
+        canvas.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                camTouchId = e.touches[0].identifier;
+                prevPointerX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchmove', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === camTouchId && gameState.status === 'PLAYING') {
+                    const dx = e.changedTouches[i].clientX - prevPointerX;
+                    prevPointerX = e.changedTouches[i].clientX;
+                    gameState.cameraYaw -= dx * 0.007;
+                }
+            }
+        }, { passive: true });
+        canvas.addEventListener('touchend', () => { camTouchId = null; });
+    }
+
+    function triggerDash() {
+        if (gameState.status !== 'PLAYING') return;
+        if (gameState.dashCooldown <= 0) {
+            gameState.dashTimer = 0.22;
+            gameState.dashCooldown = 1.1;
+            sound.playDash();
+        }
+    }
+
+    // ============================================================================
+    // 13. GAME LOOP & PEMBARUAN LOGIKA SETIAP FRAME
+    // ============================================================================
+    function updateGame(dt, elapsedTime) {
+        if (gameState.status !== 'PLAYING') return;
+
+        // Cooldown Timer
+        if (gameState.dashCooldown > 0) gameState.dashCooldown -= dt;
+        if (gameState.dashTimer > 0) gameState.dashTimer -= dt;
+        if (gameState.shootCooldown > 0) {
+            gameState.shootCooldown -= dt;
+            const ammoEl = document.getElementById('hud-ammo');
+            if (ammoEl) ammoEl.textContent = gameState.shootCooldown > 0 ? 'Reload...' : 'Siap';
+        }
+        if (gameState.invulnTimer > 0) {
+            gameState.invulnTimer -= dt;
+            ninjaMesh.visible = Math.floor(gameState.invulnTimer * 14) % 2 === 0;
+        } else {
+            ninjaMesh.visible = true;
+        }
+
+        // 1. Pergerakan Ninja Pemain
+        let moveX = 0;
+        let moveZ = 0;
+
+        if (keysPressed['KeyW'] || keysPressed['ArrowUp']) moveZ -= 1;
+        if (keysPressed['KeyS'] || keysPressed['ArrowDown']) moveZ += 1;
+        if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) moveX -= 1;
+        if (keysPressed['KeyD'] || keysPressed['ArrowRight']) moveX += 1;
+
+        if (joystickVec.active) {
+            moveX += joystickVec.x;
+            moveZ += joystickVec.y;
+        }
+
+        const inputLen = Math.hypot(moveX, moveZ);
+        if (inputLen > 0.05) {
+            moveX /= Math.max(1, inputLen);
+            moveZ /= Math.max(1, inputLen);
+
+            // Putar arah gerak relatif terhadap rotasi kamera
+            const sinC = Math.sin(gameState.cameraYaw);
+            const cosC = Math.cos(gameState.cameraYaw);
+            const worldDirX = moveX * cosC + moveZ * sinC;
+            const worldDirZ = -moveX * sinC + moveZ * cosC;
+
+            const baseSpeed = 6.2;
+            const currentSpeed = gameState.dashTimer > 0 ? baseSpeed * 2.1 : baseSpeed;
+
+            const nextX = ninjaPos.x + worldDirX * currentSpeed * dt;
+            const nextZ = ninjaPos.z + worldDirZ * currentSpeed * dt;
+
+            if (!checkCollision(nextX, ninjaPos.z, 0.42)) ninjaPos.x = nextX;
+            if (!checkCollision(ninjaPos.x, nextZ, 0.42)) ninjaPos.z = nextZ;
+
+            // Rotasi halus karakter Ninja menghadap arah jalan
+            const targetYaw = Math.atan2(worldDirX, worldDirZ);
+            let diff = targetYaw - ninjaYaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            ninjaYaw += diff * Math.min(1, dt * 14);
+
+            // Animasi Kaki, Lengan & Pita Kepala Ninja saat berlari
+            const swing = Math.sin(elapsedTime * (gameState.dashTimer > 0 ? 22 : 13)) * 0.55;
+            ninjaMesh.userData.leftLeg.rotation.x = swing;
+            ninjaMesh.userData.rightLeg.rotation.x = -swing;
+            ninjaMesh.userData.leftArm.rotation.x = -swing * 0.7;
+            ninjaMesh.userData.rightArm.rotation.x = swing * 0.7;
+            ninjaMesh.userData.ribbon1.rotation.x = 0.8 + Math.sin(elapsedTime * 16) * 0.25;
+            ninjaMesh.userData.ribbon2.rotation.x = 0.95 + Math.cos(elapsedTime * 16) * 0.25;
+            ninjaMesh.position.y = Math.abs(Math.sin(elapsedTime * 13)) * 0.14;
+
+            sound.playStep(dt);
+        } else {
+            ninjaMesh.userData.leftLeg.rotation.x = 0;
+            ninjaMesh.userData.rightLeg.rotation.x = 0;
+            ninjaMesh.userData.leftArm.rotation.x = 0;
+            ninjaMesh.userData.rightArm.rotation.x = 0;
+            ninjaMesh.position.y = 0;
+        }
+
+        ninjaMesh.position.x = ninjaPos.x;
+        ninjaMesh.position.z = ninjaPos.z;
+        ninjaMesh.rotation.y = ninjaYaw;
+
+        // 2. Animasi Kunci, Siswa (Mengikuti Ninja saat Bebas), & Exit Portal
+        keysList.forEach(k => {
+            if (!k.collected) {
+                if (k.cooldown > 0) {
+                    k.cooldown -= dt;
+                    k.mesh.scale.setScalar(0.6);
+                } else {
+                    k.mesh.scale.setScalar(1.0);
+                }
+                k.mesh.rotation.y += dt * 2.4;
+                k.mesh.position.y = 1.0 + Math.sin(elapsedTime * 3.5) * 0.18;
+            }
+        });
+
+        let followSlot = 0;
+        studentsList.forEach(s => {
+            if (!s.rescued) {
+                // Siswa melambaikan tangan meminta tolong di dalam sel
+                const wave = Math.sin(elapsedTime * 8) * 0.35;
+                s.mesh.userData.armL.rotation.z = 2.4 + wave;
+                s.mesh.userData.armR.rotation.z = -2.4 - wave;
+            } else {
+                // Siswa berlari mengikuti di belakang Ninja menuju pintu keluar!
+                followSlot++;
+                const followDist = 1.35 * followSlot;
+                const targetX = ninjaPos.x - Math.sin(ninjaYaw) * followDist;
+                const targetZ = ninjaPos.z - Math.cos(ninjaYaw) * followDist;
+                const toTarget = new THREE.Vector3(targetX - s.pos.x, 0, targetZ - s.pos.z);
+                const dist = toTarget.length();
+
+                if (dist > 0.35) {
+                    toTarget.normalize();
+                    const stepSpeed = Math.min(7.2, dist * 5.2);
+                    const nx = s.pos.x + toTarget.x * stepSpeed * dt;
+                    const nz = s.pos.z + toTarget.z * stepSpeed * dt;
+                    if (!checkCollision(nx, s.pos.z, 0.32)) s.pos.x = nx;
+                    if (!checkCollision(s.pos.x, nz, 0.32)) s.pos.z = nz;
+                    s.mesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+                }
+
+                s.mesh.userData.armL.rotation.z = 0.25;
+                s.mesh.userData.armR.rotation.z = -0.25;
+                s.mesh.position.set(s.pos.x, Math.abs(Math.sin(elapsedTime * 12)) * 0.14, s.pos.z);
+            }
+        });
+
+        if (exitPortal) {
+            exitPortal.rotation.y += dt * 1.5;
+        }
+
+        // 2b. Update Proyektil Shuriken Ninja
+        for (let i = projectilesList.length - 1; i >= 0; i--) {
+            const proj = projectilesList[i];
+            proj.life -= dt;
+            proj.mesh.position.x += proj.velX * dt;
+            proj.mesh.position.z += proj.velZ * dt;
+            proj.mesh.rotation.y += dt * 26;
+
+            let hitSomething = false;
+
+            // Cek tabrakan shuriken dengan dinding/pintu tertutup
+            if (checkCollision(proj.mesh.position.x, proj.mesh.position.z, 0.2)) {
+                hitSomething = true;
+            }
+
+            // Cek tabrakan shuriken dengan penjaga musuh
+            if (!hitSomething) {
+                for (let j = 0; j < guardsList.length; j++) {
+                    const g = guardsList[j];
+                    if (g.alive) {
+                        const d = Math.hypot(proj.mesh.position.x - g.pos.x, proj.mesh.position.z - g.pos.z);
+                        if (d < 0.95) {
+                            hitSomething = true;
+                            g.alive = false;
+                            g.deathTimer = 0.65;
+                            g.mesh.userData.fovMesh.visible = false;
+                            g.mesh.userData.alertBadge.visible = false;
+                            gameState.enemiesDefeated++;
+                            sound.playEnemyHit();
+                            updateHUD();
+                            showToast("💥 Penjaga berhasil dilumpuhkan dengan Shuriken!", "cyan");
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (hitSomething || proj.life <= 0) {
+                levelGroup.remove(proj.mesh);
+                projectilesList.splice(i, 1);
+            }
+        }
+
+        // 3. AI Patroli & Deteksi Pandang Penjaga Musuh
+        guardsList.forEach(g => {
+            if (!g.alive) {
+                // Animasi musuh tumbang & menghilang setelah terkena shuriken
+                if (g.deathTimer > 0) {
+                    g.deathTimer -= dt;
+                    g.mesh.rotation.x = Math.min(Math.PI / 2, g.mesh.rotation.x + dt * 6);
+                    g.mesh.scale.setScalar(Math.max(0.01, g.deathTimer / 0.65));
+                    if (g.deathTimer <= 0) {
+                        g.mesh.visible = false;
+                    }
+                }
+                return;
+            }
+
+            const toNinja = new THREE.Vector3().subVectors(ninjaPos, g.pos);
+            const distToNinja = toNinja.length();
+
+            // Cek apakah Ninja masuk kerucut pandang (FOV) penjaga
+            let canSeeNinja = false;
+            if (distToNinja < g.fovRange && gameState.invulnTimer <= 0) {
+                const angleToNinja = Math.atan2(toNinja.x, toNinja.z);
+                let angleDiff = angleToNinja - g.yaw;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+                if (Math.abs(angleDiff) < g.fovAngle * 0.5 && hasLineOfSight(g.pos, ninjaPos)) {
+                    canSeeNinja = true;
+                }
+            }
+
+            if (canSeeNinja) {
+                if (!g.chasing) {
+                    sound.playAlarm();
+                    showToast("🚨 Waspada! Penjaga melihatmu! Lari menghindar!", "rose");
+                }
+                g.chasing = true;
+                g.alertTimer = 2.5;
+                g.mesh.userData.alertBadge.visible = true;
+                g.mesh.userData.fovMat.color.setHex(0xef4444);
+                g.mesh.userData.fovMat.opacity = 0.42;
+            } else if (g.alertTimer > 0) {
+                g.alertTimer -= dt;
+                if (g.alertTimer <= 0) {
+                    g.chasing = false;
+                    g.mesh.userData.alertBadge.visible = false;
+                    g.mesh.userData.fovMat.color.setHex(0xfacc15);
+                    g.mesh.userData.fovMat.opacity = 0.28;
+                }
+            }
+
+            // Tentukan Target Gerak Penjaga (Mengejar Ninja atau Patroli Waypoint)
+            let targetPoint = g.chasing ? ninjaPos : g.waypoints[g.wpIndex];
+            const moveVec = new THREE.Vector3().subVectors(targetPoint, g.pos);
+            const dist = moveVec.length();
+
+            if (!g.chasing && dist < 0.35) {
+                g.wpIndex = (g.wpIndex + 1) % g.waypoints.length;
+                targetPoint = g.waypoints[g.wpIndex];
+                moveVec.subVectors(targetPoint, g.pos);
+            }
+
+            if (moveVec.length() > 0.05) {
+                moveVec.normalize();
+                const currentSpeed = g.chasing ? g.speed * 1.28 : g.speed;
+                const nextGX = g.pos.x + moveVec.x * currentSpeed * dt;
+                const nextGZ = g.pos.z + moveVec.z * currentSpeed * dt;
+
+                if (!checkCollision(nextGX, g.pos.z, 0.45)) g.pos.x = nextGX;
+                if (!checkCollision(g.pos.x, nextGZ, 0.45)) g.pos.z = nextGZ;
+
+                const targetGuardYaw = Math.atan2(moveVec.x, moveVec.z);
+                let gDiff = targetGuardYaw - g.yaw;
+                while (gDiff > Math.PI) gDiff -= Math.PI * 2;
+                while (gDiff < -Math.PI) gDiff += Math.PI * 2;
+                g.yaw += gDiff * Math.min(1, dt * 10);
+            }
+
+            // Animasi Langkah Penjaga
+            const gSwing = Math.sin(elapsedTime * (g.chasing ? 14 : 8)) * 0.45;
+            g.mesh.userData.legL.rotation.x = gSwing;
+            g.mesh.userData.legR.rotation.x = -gSwing;
+            g.mesh.position.copy(g.pos);
+            g.mesh.rotation.y = g.yaw;
+
+            // Cek jika Penjaga menyentuh / menangkap Ninja
+            if (distToNinja < 1.15 && gameState.invulnTimer <= 0) {
+                handleNinjaCaught();
+            }
+        });
+
+        // 4. Deteksi Objek Terdekat untuk Prompt Interaksi
+        nearbyInteractable = null;
+        let minDist = 2.4;
+
+        keysList.forEach(k => {
+            if (!k.collected) {
+                const d = ninjaPos.distanceTo(k.pos);
+                if (d < minDist) {
+                    minDist = d;
+                    nearbyInteractable = { type: 'KEY', obj: k, label: 'Ambil Kunci & Jawab Kuis SD' };
+                }
+            }
+        });
+
+        doorsList.forEach(door => {
+            if (!door.opened) {
+                const d = ninjaPos.distanceTo(door.pos);
+                if (d < 2.6) {
+                    minDist = d;
+                    nearbyInteractable = {
+                        type: 'DOOR',
+                        obj: door,
+                        label: gameState.keysHeld > 0 ? 'Buka Pintu Sel dengan Kunci' : 'Pintu Terkunci (Butuh Kunci)'
+                    };
+                }
+            }
+        });
+
+        studentsList.forEach(s => {
+            if (!s.rescued) {
+                const d = ninjaPos.distanceTo(s.pos);
+                if (d < 2.2) {
+                    minDist = d;
+                    nearbyInteractable = { type: 'STUDENT', obj: s, label: 'Selamatkan Siswa!' };
+                }
+            }
+        });
+
+        if (exitPortal) {
+            const d = ninjaPos.distanceTo(exitPortal.position);
+            if (d < 2.4) {
+                const allStudentsNearExit = studentsList.every(s => s.rescued && s.pos.distanceTo(exitPortal.position) < 4.5);
+                if (gameState.studentsRescued >= gameState.studentsTotal && allStudentsNearExit) {
+                    completeCurrentStage();
+                } else {
+                    nearbyInteractable = {
+                        type: 'EXIT',
+                        obj: exitPortal,
+                        label: gameState.studentsRescued >= gameState.studentsTotal
+                            ? 'Tunggu siswa mendekati garis Finish...'
+                            : 'Garis Finish (Bebaskan & Bawa Siswa Keluar)'
+                    };
+                }
+            }
+        }
+
+        const promptEl = document.getElementById('interact-prompt');
+        if (nearbyInteractable) {
+            promptEl.classList.remove('hidden');
+            document.getElementById('interact-text').textContent = nearbyInteractable.label;
+        } else {
+            promptEl.classList.add('hidden');
+        }
+        // 5. Kamera Third-Person Mengikuti Ninja dengan Halus (Adaptif Layar Portrait HP)
+        const isPortraitMobile = window.innerWidth < 640 && window.innerHeight > window.innerWidth;
+        const camDist = isPortraitMobile ? 13.5 : 11.5;
+        const camHeight = isPortraitMobile ? 16.0 : 13.5;
+        const desiredCamX = ninjaPos.x + Math.sin(gameState.cameraYaw) * camDist;
+        const desiredCamZ = ninjaPos.z + Math.cos(gameState.cameraYaw) * camDist;
+
+        camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 7);
+        camera.position.y += (camHeight - camera.position.y) * Math.min(1, dt * 7);
+        camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 7);
+        camera.lookAt(ninjaPos.x, 1.0, ninjaPos.z);
+
+        // 6. Render Radar Mini-map
+        renderMinimap();
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsedTime = clock.getElapsedTime();
+
+        updateGame(dt, elapsedTime);
+        renderer.render(scene, camera);
+    }
+
+    // ============================================================================
+    // 14. MULAI GAME & INISIALISASI EVENT LISTENER
+    // ============================================================================
+    function startNewGame() {
+        sound.init();
+        gameState.levelIndex = 0;
+        gameState.lives = gameState.maxLives;
+        gameState.quizzesAnswered = 0;
+        gameState.usedQuizIndices = [];
+        gameState.cameraYaw = 0;
+
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('end-modal').classList.add('hidden');
+        document.getElementById('hud-layer').classList.remove('hidden');
+
+        buildLevel(0);
+        gameState.status = 'PLAYING';
+        sound.startBGM();
+        showToast("🥷 Misi Dimulai! Cari Kunci Emas & hindari penjaga!", "blue");
+    }
+
+    // Event Listeners Tombol UI (Langsung terpasang dengan fallback DOMContentLoaded)
+    function bootGame() {
+        if (window.__gameBooted) return;
+        window.__gameBooted = true;
+
+        try {
+            initThree();
+            setupControls();
+            buildLevel(0);
+
+            document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+            document.getElementById('btn-mute').addEventListener('click', () => sound.toggleMute());
+            document.getElementById('btn-help-hud').addEventListener('click', () => {
+                showToast("WASD: Gerak | F/Klik: Lempar Shuriken | Spasi: Dash | E: Ambil Kunci & Buka Pintu", "blue");
+            });
+
+            animate();
+        } catch (err) {
+            console.error("Gagal memuat scene 3D:", err);
+        }
+    }
+
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        bootGame();
+    } else {
+        window.addEventListener('DOMContentLoaded', bootGame);
+        window.addEventListener('load', bootGame);
+    }
+    </script>
+</body>
+</html>
