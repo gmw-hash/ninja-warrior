@@ -97,7 +97,7 @@
                     <div class="flex items-center gap-1.5 sm:gap-2">
                         <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-sm sm:text-lg">🎒</div>
                         <div>
-                            <div class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Siswa</div>
+                            <div id="hud-rescue-label" class="text-[9px] sm:text-[10px] text-slate-400 uppercase font-bold">Siswa</div>
                             <div id="hud-students" class="font-game font-bold text-emerald-400 text-xs sm:text-sm">0 / 1</div>
                         </div>
                     </div>
@@ -287,7 +287,7 @@
             <!-- Statistik Singkat -->
             <div id="end-stats" class="bg-slate-800/70 border border-slate-700 rounded-2xl p-4 mb-6 grid grid-cols-2 gap-3 text-center">
                 <div>
-                    <div class="text-xs text-slate-400">Siswa Diselamatkan</div>
+                    <div id="stat-rescued-label" class="text-xs text-slate-400">Siswa Diselamatkan</div>
                     <div id="stat-rescued" class="font-game text-xl font-bold text-emerald-400">1</div>
                 </div>
                 <div>
@@ -600,12 +600,13 @@
     // 'K' = Kunci Emas (Memicu Kuis SD)
     // 'D' = Pintu Sel Terkunci (Butuh Kunci untuk dibuka)
     // 'S' = Siswa SD Terkurung (Akan mengikuti Ninja setelah bebas)
-    // 'E' = Garis Finish di Luar Gedung (Bawa siswa ke sini!)
+    // 'T' = Guru Terkurung di Puncak Level 5 (Akan mengikuti Ninja setelah bebas)
+    // 'E' = Garis Finish di Luar Gedung (Bawa siswa & guru ke sini!)
     // 'B' = Meja Belajar / Rak Buku / Properti Sekolah
     const STAGES = [
         {
             name: "Stage 1: Sayap Barat & Ruang Kelas 1A",
-            objective: "Susup ke gedung yang luas, kalahkan 2 penjaga mutan, ambil kunci & bawa siswa ke Finish!",
+            objective: "Susup ke gedung, kalahkan 2 penjaga mutan, ambil kunci & bawa siswa ke Finish!",
             guardSpeed: 3.1,
             guardFovRange: 5.5,
             guardFovAngle: Math.PI / 3.2,
@@ -616,7 +617,7 @@
                 "#.............#",
                 "#..B...B...B..#",
                 "#.............#",
-                "####..###..####",
+                "####.......####",
                 "#.....#.#.....#",
                 "#.K...#.#..B..#",
                 "#.....#.#.....#",
@@ -640,19 +641,19 @@
                 "OPOOOOOOOOOOOOOEO",
                 "#####.......#####",
                 "#...............#",
-                "#.B...#####...B.#",
-                "#.....#...#.....#",
-                "#..K..#...#..K..#",
-                "#.....#...#.....#",
-                "####D#######D####",
-                "#..S..#...#..S..#",
-                "#.....#...#.....#",
+                "#.B....###....B.#",
+                "#......#.#......#",
+                "#..K...#.#...K..#",
+                "#......#.#......#",
+                "###D#########D###",
+                "#..S...#.#...S..#",
+                "#......#.#......#",
                 "#################"
             ],
             guards: [
                 { waypoints: [[2, 3], [14, 3]] },
-                { waypoints: [[2, 4], [4, 4], [4, 7], [2, 7]] },
-                { waypoints: [[12, 4], [14, 4], [14, 7], [12, 7]] }
+                { waypoints: [[2, 4], [5, 4], [5, 7], [2, 7]] },
+                { waypoints: [[11, 4], [14, 4], [14, 7], [11, 7]] }
             ]
         },
         {
@@ -666,10 +667,10 @@
                 "OPOOOOOOOOOOOOOOOEO",
                 "######.......######",
                 "#.................#",
-                "#.B.B..#####..B.B.#",
-                "#......#...#......#",
-                "###D####...####D###",
-                "#S..#..#...#..#..S#",
+                "#.B.B...###...B.B.#",
+                "#.......#.#.......#",
+                "##D######.######D##",
+                "#S..#.........#..S#",
                 "#...#.........#...#",
                 "#...#..B...B..#...#",
                 "#......K...K......#",
@@ -677,9 +678,9 @@
             ],
             guards: [
                 { waypoints: [[2, 3], [16, 3]] },
-                { waypoints: [[6, 8], [12, 8], [12, 10], [6, 10]] },
-                { waypoints: [[2, 4], [5, 4], [5, 5], [2, 5]] },
-                { waypoints: [[13, 4], [16, 4], [16, 5], [13, 5]] }
+                { waypoints: [[6, 7], [12, 7], [12, 10], [6, 10]] },
+                { waypoints: [[2, 4], [6, 4], [6, 5], [2, 5]] },
+                { waypoints: [[12, 4], [16, 4], [16, 5], [12, 5]] }
             ]
         },
         {
@@ -693,12 +694,12 @@
                 "OPOOOOOOOOOOOOOOOOOEO",
                 "#######.......#######",
                 "#...................#",
-                "#.B..B..#####..B..B.#",
-                "#.......#...#.......#",
-                "####D####...####D####",
+                "#.B..B...###...B..B.#",
+                "#........#.#........#",
+                "###D######.######D###",
                 "#..S.#.........#.S..#",
                 "#....#..B...B..#....#",
-                "######.........######",
+                "#####...........#####",
                 "#..K....#####....K..#",
                 "#.......D.S.D.......#",
                 "#..K....#####.......#",
@@ -713,8 +714,8 @@
             ]
         },
         {
-            name: "Stage 5: Aula Utama & Benteng Sekolah",
-            objective: "Misi Pamungkas! Kalahkan 7 penjaga mutan, ambil 3 kunci, dan bawa pulang 3 siswa!",
+            name: "Stage 5: Aula Utama & Puncak Penyelamatan Guru",
+            objective: "Misi Pamungkas! Kalahkan 7 penjaga, ambil kunci, dan selamatkan Siswa + Ibu Guru di puncak aula!",
             guardSpeed: 4.7,
             guardFovRange: 7.4,
             guardFovAngle: Math.PI / 2.5,
@@ -723,15 +724,15 @@
                 "OPOOOOOOOOOOOOOOOOOOOEO",
                 "########.......########",
                 "#.....................#",
-                "#.B...B..#####..B...B.#",
-                "#........#...#........#",
-                "#####D####...####D#####",
+                "#.B...B...###...B...B.#",
+                "#.........#.#.........#",
+                "####D######.######D####",
                 "#..S..#.........#..S..#",
                 "#.....#..B...B..#.....#",
-                "#######.........#######",
-                "#..K.....#####.....K..#",
-                "#........#...#........#",
-                "#...B....#.S.#....B...#",
+                "######...........######",
+                "#..K...............K..#",
+                "#........#####........#",
+                "#...B....#.T.#....B...#",
                 "#........##D##........#",
                 "#..K...............K..#",
                 "#######################"
@@ -1348,6 +1349,106 @@
     }
 
     /**
+     * Karakter Guru SD (Misi Puncak Level 5)
+     * Seragam batik/hijau toska formal, kacamata, sanggul/jilbab rapi, dan aura emas penyelamatan.
+     */
+    function createTeacherCharacter() {
+        const group = new THREE.Group();
+
+        const blazerMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.45 });
+        const skirtMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.5 });
+        const hijabMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+        const glassesMat = new THREE.MeshBasicMaterial({ color: 0x1e1b4b });
+
+        // Kaki & Sepatu Guru
+        const legGeo = new THREE.CylinderGeometry(0.1, 0.09, 0.45, 8);
+        const legL = new THREE.Mesh(legGeo, skinMat);
+        legL.position.set(-0.15, 0.25, 0);
+        group.add(legL);
+        const legR = new THREE.Mesh(legGeo, skinMat);
+        legR.position.set(0.15, 0.25, 0);
+        group.add(legR);
+
+        const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.28), shoeMat);
+        shoeL.position.set(-0.15, 0.05, 0.04);
+        group.add(shoeL);
+        const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.28), shoeMat);
+        shoeR.position.set(0.15, 0.05, 0.04);
+        group.add(shoeR);
+
+        // Rok Panjang Guru
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.36, 0.56, 12), skirtMat);
+        skirt.position.y = 0.56;
+        skirt.castShadow = true;
+        group.add(skirt);
+
+        // Baju Seragam Guru
+        const blouse = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.5, 12), blazerMat);
+        blouse.position.y = 1.06;
+        blouse.castShadow = true;
+        group.add(blouse);
+
+        // Kepala Guru + Kerudung Krem + Kacamata
+        const headGroup = new THREE.Group();
+        headGroup.position.y = 1.62;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 16), skinMat);
+        head.castShadow = true;
+        headGroup.add(head);
+
+        const hijabHood = new THREE.Mesh(new THREE.SphereGeometry(0.41, 16, 16), hijabMat);
+        hijabHood.position.set(0, 0.02, -0.05);
+        headGroup.add(hijabHood);
+
+        const hijabDrape = new THREE.Mesh(new THREE.ConeGeometry(0.44, 0.62, 14), hijabMat);
+        hijabDrape.position.set(0, -0.25, -0.04);
+        headGroup.add(hijabDrape);
+
+        // Mata & Kacamata Guru
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), glassesMat);
+        eyeL.position.set(-0.12, 0.02, 0.33);
+        headGroup.add(eyeL);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), glassesMat);
+        eyeR.position.set(0.12, 0.02, 0.33);
+        headGroup.add(eyeR);
+
+        const frameL = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.015, 6, 14), glassesMat);
+        frameL.position.set(-0.12, 0.02, 0.35);
+        headGroup.add(frameL);
+        const frameR = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.015, 6, 14), glassesMat);
+        frameR.position.set(0.12, 0.02, 0.35);
+        headGroup.add(frameR);
+
+        group.add(headGroup);
+
+        // Tangan Melambai
+        const armGeo = new THREE.CylinderGeometry(0.085, 0.075, 0.46, 8);
+        const armL = new THREE.Mesh(armGeo, blazerMat);
+        armL.position.set(-0.36, 1.24, 0);
+        armL.rotation.z = 2.4;
+        group.add(armL);
+
+        const armR = new THREE.Mesh(armGeo, blazerMat);
+        armR.position.set(0.36, 1.24, 0);
+        armR.rotation.z = -2.4;
+        group.add(armR);
+
+        // Cincin Bintang Emas Penanda Guru
+        const starRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.48, 0.62, 24),
+            new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+        );
+        starRing.rotation.x = -Math.PI / 2;
+        starRing.position.y = 0.04;
+        group.add(starRing);
+
+        group.userData = { armL, armR, rescued: false, isTeacher: true };
+        return group;
+    }
+
+    /**
      * Objek Kunci Emas Melayang & Bersinar
      */
     function createKeyObject() {
@@ -1678,7 +1779,21 @@
                         mesh: studentMesh,
                         pos: new THREE.Vector3(wx, 0, wz),
                         rescued: false,
-                        following: false
+                        following: false,
+                        isTeacher: false
+                    });
+                }
+                else if (char === 'T') {
+                    // Ibu Guru Terkurung di Puncak Level 5
+                    const teacherMesh = createTeacherCharacter();
+                    teacherMesh.position.set(wx, 0, wz);
+                    levelGroup.add(teacherMesh);
+                    studentsList.push({
+                        mesh: teacherMesh,
+                        pos: new THREE.Vector3(wx, 0, wz),
+                        rescued: false,
+                        following: false,
+                        isTeacher: true
                     });
                 }
                 else if (char === 'E') {
@@ -1905,10 +2020,11 @@
                 gameState.studentsRescued++;
                 updateHUD();
 
+                const whoLabel = student.isTeacher ? "Ibu Guru" : "Siswa";
                 if (gameState.studentsRescued >= gameState.studentsTotal) {
-                    showToast("🎉 Semua siswa mengikuti Ninja! Bawa keluar gedung ke garis FINISH!", "emerald");
+                    showToast(`🎉 ${whoLabel} & semua teman mengikuti Ninja! Bawa keluar gedung ke garis FINISH!`, "emerald");
                 } else {
-                    showToast(`🎒 Siswa ikut di belakangmu! (${gameState.studentsRescued}/${gameState.studentsTotal})`, "emerald");
+                    showToast(`🎒 ${whoLabel} ikut di belakangmu! (${gameState.studentsRescued}/${gameState.studentsTotal})`, "emerald");
                 }
             }
         }
@@ -1917,7 +2033,7 @@
                 completeCurrentStage();
             } else {
                 sound.playWrong();
-                showToast("⚠️ Masih ada siswa di dalam gedung! Bebaskan & bawa keluar dulu!", "amber");
+                showToast("⚠️ Masih ada yang terkurung di dalam gedung! Bebaskan & bawa keluar dulu!", "amber");
             }
         }
     }
@@ -1968,12 +2084,16 @@
 
         document.getElementById('stat-rescued').textContent = `${gameState.studentsRescued} / ${gameState.studentsTotal}`;
         document.getElementById('stat-quizzes').textContent = gameState.quizzesAnswered;
+        const statLabel = document.getElementById('stat-rescued-label');
+        if (statLabel) {
+            statLabel.textContent = gameState.levelIndex === STAGES.length - 1 ? "Siswa & Guru Diselamatkan" : "Siswa Diselamatkan";
+        }
 
         if (isLastStage) {
             gameState.status = 'VICTORY';
             icon.textContent = "👑";
-            title.textContent = "SELAMAT! MISI SEMPURNA!";
-            msg.textContent = "Kamu telah menaklukkan seluruh 5 ruangan sekolah, menjawab tantangan kuis SD, dan menyelamatkan semua siswa!";
+            title.textContent = "SELAMAT! IBU GURU & SISWA SELAMAT!";
+            msg.textContent = "Luar biasa! Kamu telah menaklukkan seluruh 5 ruangan sekolah, menjawab kuis SD, serta menyelamatkan seluruh siswa dan Ibu Guru di puncak aula!";
             btn.textContent = "🔄 Mainkan Ulang dari Stage 1";
             btn.onclick = () => {
                 modal.classList.add('hidden');
@@ -2059,9 +2179,13 @@
             heartsDiv.appendChild(span);
         }
 
-        // Kunci, Siswa & Musuh
+        // Kunci, Siswa/Guru & Musuh
         document.getElementById('hud-keys').textContent = `${gameState.keysHeld} (${gameState.keysCollectedTotal}/${gameState.keysRequired})`;
         document.getElementById('hud-students').textContent = `${gameState.studentsRescued} / ${gameState.studentsTotal}`;
+        const rescueLabel = document.getElementById('hud-rescue-label');
+        if (rescueLabel) {
+            rescueLabel.textContent = gameState.levelIndex === STAGES.length - 1 ? "Siswa+Guru" : "Siswa";
+        }
         const aliveEnemies = guardsList.filter(g => g.alive).length;
         const enemiesEl = document.getElementById('hud-enemies');
         if (enemiesEl) enemiesEl.textContent = `${aliveEnemies} / ${guardsList.length}`;
@@ -2150,11 +2274,11 @@
             }
         });
 
-        // Siswa SD
+        // Siswa SD & Ibu Guru
         studentsList.forEach(s => {
-            ctx.fillStyle = s.rescued ? '#6ee7b7' : '#34d399';
+            ctx.fillStyle = s.isTeacher ? '#fbbf24' : (s.rescued ? '#6ee7b7' : '#34d399');
             ctx.beginPath();
-            ctx.arc(toMapX(s.pos.x), toMapY(s.pos.z), 3.5, 0, Math.PI * 2);
+            ctx.arc(toMapX(s.pos.x), toMapY(s.pos.z), s.isTeacher ? 4.3 : 3.5, 0, Math.PI * 2);
             ctx.fill();
         });
 
@@ -2619,7 +2743,11 @@
                 const d = ninjaPos.distanceTo(s.pos);
                 if (d < 2.2) {
                     minDist = d;
-                    nearbyInteractable = { type: 'STUDENT', obj: s, label: 'Selamatkan Siswa!' };
+                    nearbyInteractable = {
+                        type: 'STUDENT',
+                        obj: s,
+                        label: s.isTeacher ? 'Selamatkan Ibu Guru!' : 'Selamatkan Siswa!'
+                    };
                 }
             }
         });
